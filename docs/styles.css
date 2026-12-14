@@ -59,8 +59,9 @@ a {
   height: 100%;
   width: 100%;
   transform-origin: left center;
-  transform: scaleX(0);
+  transform: scaleX(var(--scroll-progress, 0));
   background: linear-gradient(90deg, #4f46e5, #7c3aed, #10b981);
+  transition: transform 60ms linear;
 }
 
 /* Fixed Parallax Background Aurora Layer */
@@ -112,6 +113,41 @@ a {
   height: 360px;
   background: radial-gradient(circle, rgba(253, 224, 71, 0.32), transparent 70%);
   filter: blur(95px);
+}
+
+.aurora-grid {
+  position: absolute;
+  inset: -120px -40px;
+  background-image:
+    radial-gradient(rgba(79, 70, 229, 0.14) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(circle at 50% 42%, black 25%, transparent 78%);
+  -webkit-mask-image: radial-gradient(circle at 50% 42%, black 25%, transparent 78%);
+  opacity: 0.55;
+}
+
+.parallax-ring {
+  position: absolute;
+  border-radius: 999px;
+  border: 1.5px solid rgba(99, 102, 241, 0.16);
+  box-shadow: inset 0 0 42px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+
+.parallax-ring.ring-1 {
+  top: 90px;
+  right: -120px;
+  width: 520px;
+  height: 520px;
+  border-style: dashed;
+}
+
+.parallax-ring.ring-2 {
+  bottom: 40px;
+  left: -140px;
+  width: 440px;
+  height: 440px;
+  border-color: rgba(16, 185, 129, 0.16);
 }
 
 /* Main Frosted Shell */
@@ -425,9 +461,56 @@ a {
 
 /* Floating Showcase Mockup in Hero */
 .hero-showcase {
+  position: relative;
   border-radius: 26px;
   padding: 18px;
   will-change: transform;
+}
+
+.hero-float-chip {
+  position: absolute;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 14px 32px -10px rgba(30, 27, 75, 0.24), inset 0 1px #ffffff;
+  font-family: var(--font-sf-compact-rounded);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0f172a;
+  pointer-events: none;
+}
+
+.hero-float-chip.chip-top-right {
+  top: -4px;
+  right: 6px;
+}
+
+.hero-float-chip.chip-bottom-left {
+  bottom: -2px;
+  left: 6px;
+}
+
+.float-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.float-chip-dot.safe {
+  background: #10b981;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
+}
+
+.float-chip-dot.indigo {
+  background: #4f46e5;
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.18);
 }
 
 .showcase-tabs {
@@ -487,8 +570,10 @@ a {
 
 /* Marquee */
 .marquee-wrap {
+  display: grid;
+  gap: 10px;
   overflow: hidden;
-  padding: 6px 0;
+  padding: 8px 0;
   mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
   -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
 }
@@ -497,7 +582,13 @@ a {
   display: flex;
   width: max-content;
   gap: 12px;
-  animation: marqueeScroll 36s linear infinite;
+  animation: marqueeScroll 34s linear infinite;
+  margin-left: calc(var(--marquee-shift, 0px) * -1);
+}
+
+.marquee-track.marquee-track-reverse {
+  animation: marqueeScrollReverse 42s linear infinite;
+  margin-left: var(--marquee-shift, 0px);
 }
 
 .marquee-wrap:hover .marquee-track {
@@ -509,6 +600,11 @@ a {
   100% { transform: translateX(-50%); }
 }
 
+@keyframes marqueeScrollReverse {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+
 .marquee-item {
   display: inline-flex;
   align-items: center;
@@ -517,6 +613,16 @@ a {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 18px -8px rgba(15, 23, 42, 0.12);
+}
+
+.marquee-item.subtle {
+  background: rgba(255, 255, 255, 0.42);
+  color: #475569;
+  font-size: 11.5px;
 }
 
 .marquee-dot {
@@ -595,17 +701,71 @@ a {
   align-items: center;
 }
 
+/* Composable Parallax + 3D Tilt Transforms (zero transform collisions) */
+[data-parallax-y],
+[data-parallax-x],
+[data-parallax-rotate],
+[data-parallax-scale],
+[data-parallax-scrub],
+.tilt-card {
+  transform:
+    perspective(1050px)
+    translate3d(var(--px, 0px), calc(var(--py, 0px) + var(--hover-lift, 0px)), 0)
+    rotate(var(--prot, 0deg))
+    rotateX(calc(var(--tilt-rx, 0deg) + var(--scrub-rx, 0deg)))
+    rotateY(var(--tilt-ry, 0deg))
+    scale(var(--pscale, 1));
+  will-change: transform;
+}
+
+.pipeline-progress-track {
+  height: 4px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  margin: 14px 0 4px;
+  overflow: hidden;
+}
+
+.pipeline-progress-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  transform: scaleX(var(--pipeline-progress, 0.25));
+  background: linear-gradient(90deg, #4f46e5, #0ea5e9, #10b981);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 /* 3D Tilt + Parallax Cards */
 .tilt-card {
   position: relative;
   border-radius: 22px;
   padding: 20px;
-  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms ease;
-  will-change: transform;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms ease;
+}
+
+.tilt-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.42),
+    transparent 62%
+  );
+  transition: opacity 220ms ease;
 }
 
 .tilt-card:hover {
-  transform: translateY(-4px);
+  --hover-lift: -4px;
+}
+
+.tilt-card:hover::after {
+  opacity: 1;
 }
 
 .card-top-row {
@@ -874,6 +1034,9 @@ a {
   .hero-grid, .sandbox-grid, .vault-showcase-grid, .pin-timeline {
     grid-template-columns: 1fr;
   }
+  .hero-float-chip {
+    display: none;
+  }
   .grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -908,7 +1071,16 @@ a {
     filter: none !important;
     transition: none !important;
   }
-  .marquee-track, .cam-beam {
+  [data-parallax-y],
+  [data-parallax-x],
+  [data-parallax-rotate],
+  [data-parallax-scale],
+  [data-parallax-scrub],
+  .tilt-card {
+    transform: none !important;
+    transition: none !important;
+  }
+  .marquee-track, .marquee-track-reverse, .cam-beam {
     animation: none !important;
   }
 }
@@ -1774,6 +1946,13 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
+  background:
+    radial-gradient(
+      620px circle at var(--cta-glow-x, 50%) 20%,
+      rgba(99, 102, 241, 0.14),
+      transparent 70%
+    ),
+    rgba(255, 255, 255, 0.58);
 }
 
 .cta-banner h2 {
