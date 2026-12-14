@@ -1,0 +1,21 @@
+TabScan v1.4.0 — Chromium Extension (Chrome, Brave, Edge, Opera, Vivaldi, Arc)
+=============================================================================
+
+How to install in under 30 seconds:
+1. Extract this ZIP archive to a permanent folder on your computer.
+2. Open your Chromium browser and navigate to:
+   - Google Chrome: chrome://extensions
+   - Brave Browser: brave://extensions
+   - Microsoft Edge: edge://extensions
+3. Turn ON "Developer mode" (toggle in the top-right corner).
+4. Click "Load unpacked" and select this extracted folder (containing manifest.json).
+5. Pin TabScan in your browser toolbar.
+
+Key Behaviors:
+- Live Camera QR Scanner: click "Camera QR" inside the TabScan toolbar popup to open your camera and scan any physical or on-screen QR code for instant Safe/Suspicious/Unsafe verdicts.
+- NVIDIA AI Simple-Words Summarizer: add your NVIDIA API key in Settings to summarize individual or all scanned QR codes & links in plain everyday language (with instant local fallback offline).
+- On-Device TabScan ML v3.0 Classifier evaluates 25+ lexical, entropy, structural, hosting-platform, and reputation features so legitimate sites (GitHub, Google, SaaS apps, developer docs) stay safe while catching phishing QRs and lookalikes.
+- Safe QR codes & links are always logged silently in your TabScan history (no distracting popups) and continuously feed the adaptive learning model.
+- Suspicious & Unsafe QR codes and links pop up in a compact, dismissible alert card with decoded content, risk reasons, and a one-click Open button.
+- Continuous Looping Feedback Model learns from every QR code and link you encounter while browsing and recognizes similar scams even across brand-new burner domains.
+- Local Vault lets you export a ZIP archive or JSON link directly to your host computer, backed by a 500 MB extension fallback vault whenever host storage is unavailable.

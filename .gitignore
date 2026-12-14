@@ -1,0 +1,34 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Dependencies & Build outputs
+node_modules/
+dist/
+build/
+.parcel-cache/
+.vite/
+
+# Logs & Temporary files
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+tmp/
+temp/
+*.tmp
+
+# Secrets, API keys & local exports
+.env
+.env.*
+*.pem
+*.key
+tabscan-local-vault-*.zip
+tabscan-scan-data-*.json
+scamlens-local-vault-*.zip
+scamlens-scan-data-*.json
