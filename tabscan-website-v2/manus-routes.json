@@ -1,0 +1,6 @@
+{
+  "routes": [
+    { "path": "/", "title": "TabScan — Automatic QR Code & Link Scam Detector" },
+    { "path": "/testbench", "title": "TabScan — Live QR & Link Testbench" }
+  ]
+}
