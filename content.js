@@ -2871,11 +2871,12 @@ function getBarcodeDetector() {
 }
 
 function decodeCanvasJsQr(canvas) {
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return null;
-  const { width, height } = canvas;
-  if (width < 24 || height < 24) return null;
+  if (!canvas) return null;
   try {
+    const { width, height } = canvas;
+    if (width < 24 || height < 24) return null;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
     const imgData = ctx.getImageData(0, 0, width, height);
     return (0, jsQrMod.default)(imgData.data, width, height, { inversionAttempts: "attemptBoth" })?.data?.trim() || null;
   } catch {
@@ -2883,41 +2884,49 @@ function decodeCanvasJsQr(canvas) {
   }
 }
 
-function drawPaddedQrCanvas(sourceEl, w, h) {
-  if (w < 32 || h < 32) return null;
-  const maxDim = Math.max(w, h);
-  const scale = maxDim < 240 ? 2 : Math.min(1, 1600 / maxDim);
-  const rw = Math.max(32, Math.round(w * scale));
-  const rh = Math.max(32, Math.round(h * scale));
-  const pad = 16;
-  const canvas = document.createElement("canvas");
-  canvas.width = rw + pad * 2;
-  canvas.height = rh + pad * 2;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return null;
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  if (scale > 1) ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sourceEl, pad, pad, rw, rh);
-  return canvas;
+function drawPaddedQrCanvas(sourceEl, w, h, pad = 16) {
+  if (!sourceEl || w < 24 || h < 24) return null;
+  try {
+    const maxDim = Math.max(w, h);
+    const scale = maxDim < 240 ? 2 : Math.min(1, 1600 / maxDim);
+    const rw = Math.max(24, Math.round(w * scale));
+    const rh = Math.max(24, Math.round(h * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = rw + pad * 2;
+    canvas.height = rh + pad * 2;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    if (pad > 0) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    if (scale > 1) ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sourceEl, pad, pad, rw, rh);
+    return canvas;
+  } catch {
+    return null;
+  }
 }
 
 async function decodeCanvasElement(canvas) {
+  if (!canvas || canvas.width < 24 || canvas.height < 24) return null;
   const det = getBarcodeDetector();
   if (det) {
     try {
       const res = (await det.detect(canvas))?.[0]?.rawValue?.trim();
       if (res) return res;
     } catch {
-      // fallback to jsQR
+      // fallback to jsQR via scratch canvas
     }
   }
-  const padded = drawPaddedQrCanvas(canvas, canvas.width, canvas.height);
+  const padded = drawPaddedQrCanvas(canvas, canvas.width, canvas.height, 16);
   if (padded) {
     const res = decodeCanvasJsQr(padded);
     if (res) return res;
   }
-  return decodeCanvasJsQr(canvas);
+  // Never call getContext("2d") directly on page-owned canvases (may be WebGL, non-readFrequent 2D, or OffscreenCanvas)
+  const unpaddedScratch = drawPaddedQrCanvas(canvas, canvas.width, canvas.height, 0);
+  return unpaddedScratch ? decodeCanvasJsQr(unpaddedScratch) : null;
 }
 
 async function decodeImageElement(img) {
