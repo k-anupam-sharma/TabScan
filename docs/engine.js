@@ -1,3 +1,5 @@
+// TabScan Web Engine (Universal Script)
+(function (globalScope) {
 // TabScan Background Service Worker — TabScan-ML-v3.0 + Continuous Looping Feedback Learner
 
 const DEFAULT_SETTINGS = {
@@ -288,7 +290,7 @@ function parseEmail(raw) {
   }
 }
 
-export function normalizeUrlInput(input) {
+function normalizeUrlInput(input) {
   const t = (input || "").trim();
   if (!t) return null;
   if (/^hxxps?:\/\//i.test(t)) {
@@ -320,7 +322,7 @@ export function normalizeUrlInput(input) {
   return null;
 }
 
-export function parsePayload(rawContent) {
+function parsePayload(rawContent) {
   const t = (rawContent || "").trim();
   const lower = t.toLowerCase();
 
@@ -428,7 +430,7 @@ export function parsePayload(rawContent) {
   };
 }
 
-export const MODEL_VERSION = "TabScan-ML-v3.0";
+const MODEL_VERSION = "TabScan-ML-v3.0";
 
 const BRANDS = [
   { brand: "github", officialDomains: ["github.com", "github.dev", "github.blog", "github.community", "githubusercontent.com", "githubassets.com", "githubstatus.com", "githubnext.com", "ghcr.io", "git.io"], allowTypoMatch: true },
@@ -643,7 +645,7 @@ const BRAND_LURE_ATTACHMENTS = [
   "refund", "kyc", "reset",
 ];
 
-export function getRegistrableDomain(hostname) {
+function getRegistrableDomain(hostname) {
   const clean = hostname.toLowerCase().replace(/\.$/, "");
   const parts = clean.split(".");
   if (parts.length <= 2) return clean;
@@ -667,7 +669,7 @@ function hasTrustedSuffix(hostname) {
   return TRUSTED_SUFFIXES.some((suf) => lower.endsWith(suf));
 }
 
-export function isTrustedHost(hostname, allowlist = []) {
+function isTrustedHost(hostname, allowlist = []) {
   const h = hostname.toLowerCase().replace(/\.$/, "");
   if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
   const allowMatch = allowlist.some((d) => {
@@ -1394,7 +1396,7 @@ function hashId(source, raw) {
   return `ts_${source}_${(h >>> 0).toString(36)}`;
 }
 
-export function analyzeScan(input, onlineModel = null) {
+function analyzeScan(input, onlineModel = null) {
   const {
     source,
     rawContent,
@@ -1758,7 +1760,7 @@ function classifyArchetype(analysis) {
   return `${analysis.payload.label} Scam Pattern`;
 }
 
-export function extractPattern(analysis, feedbackState = "auto_observed") {
+function extractPattern(analysis, feedbackState = "auto_observed") {
   const target = analysis.resolvedUrl || analysis.payload.url || analysis.rawContent;
   let hostTemplate = "";
   let pathTemplate = "";
@@ -1903,7 +1905,7 @@ function sanitizePatterns(patterns, allowlistDomains = []) {
   });
 }
 
-export function createEmptyOnlineModel() {
+function createEmptyOnlineModel() {
   return {
     version: MODEL_VERSION,
     totalObserved: 0,
@@ -1916,7 +1918,7 @@ export function createEmptyOnlineModel() {
   };
 }
 
-export function updateOnlineModel(model, analysis, explicitLabel = null) {
+function updateOnlineModel(model, analysis, explicitLabel = null) {
   const next = {
     ...createEmptyOnlineModel(),
     ...(model || {}),
@@ -2005,7 +2007,7 @@ export function updateOnlineModel(model, analysis, explicitLabel = null) {
   return next;
 }
 
-export function applyLoopingFeedback(analysis, patterns, allowlistDomains = [], onlineModel = null) {
+function applyLoopingFeedback(analysis, patterns, allowlistDomains = [], onlineModel = null) {
   const cleanPatterns = sanitizePatterns(patterns, allowlistDomains);
   const pat = extractPattern(analysis);
 
@@ -2160,7 +2162,7 @@ export function applyLoopingFeedback(analysis, patterns, allowlistDomains = [], 
   };
 }
 
-export function applyUserFeedback(analysis, label, patterns, onlineModel = null) {
+function applyUserFeedback(analysis, label, patterns, onlineModel = null) {
   const pat = extractPattern(analysis, label);
   let nextPatterns = [...patterns];
   if (label === "false_positive") {
@@ -2328,7 +2330,7 @@ function buildCsv(history) {
   return header + rows.join("\n");
 }
 
-export function buildVaultZip({ history, patterns, storageStatus, mlModel }) {
+function buildVaultZip({ history, patterns, storageStatus, mlModel }) {
   const exportedAt = new Date().toISOString();
   const manifest = {
     app: "TabScan",
@@ -2380,7 +2382,7 @@ All data stays strictly local on your host computer (with an automatic 500 MB fa
 
 const NVIDIA_ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
 
-export function localSimpleSummary(analysis) {
+function localSimpleSummary(analysis) {
   const kind = analysis.source === "qr" ? "QR code" : "link";
   const label = analysis.verdict === "dangerous" ? "UNSAFE" : analysis.verdict === "caution" ? "SUSPICIOUS" : "SAFE";
   if (analysis.payload.type === "wifi") {
@@ -2428,7 +2430,7 @@ export function localSimpleSummary(analysis) {
   return `This ${kind} opens "${host}". It looks SAFE with no signs of phishing, fake branding, or harmful downloads.`;
 }
 
-export async function summarizeScan(analysis, opts) {
+async function summarizeScan(analysis, opts) {
   const apiKey = (opts.apiKey || "").trim();
   const model = (opts.model || "nvidia/nemotron-3.5-bolt-e4b").trim();
   const fallback = localSimpleSummary(analysis);
@@ -2550,9 +2552,29 @@ async function summarizeAllHistory(history, opts) {
 }
 
 
-export const NVIDIA_MODELS = [
+const NVIDIA_MODELS = [
   { id: "nvidia/nemotron-3.5-bolt-e4b", label: "NVIDIA Nemotron 3.5 Bolt (Fast)" },
   { id: "meta/llama-3.3-70b-instruct", label: "Llama 3.3 70B Instruct (Most Detailed)" },
   { id: "nvidia/llama-3.1-nemotron-nano-8b-v1", label: "NVIDIA Nemotron Nano 8B" },
   { id: "mistralai/mistral-7b-instruct-v0.3", label: "Mistral 7B Instruct" },
 ];
+
+
+globalScope.TabScanEngine = {
+  normalizeUrlInput,
+  parsePayload,
+  getRegistrableDomain,
+  isTrustedHost,
+  analyzeScan,
+  extractPattern,
+  createEmptyOnlineModel,
+  updateOnlineModel,
+  applyLoopingFeedback,
+  applyUserFeedback,
+  buildVaultZip,
+  localSimpleSummary,
+  summarizeScan,
+  MODEL_VERSION,
+  NVIDIA_MODELS
+};
+})(typeof globalThis !== "undefined" ? globalThis : window);

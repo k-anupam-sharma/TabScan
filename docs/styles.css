@@ -35,7 +35,7 @@ body {
   color: var(--ink);
   background: #FFFFFF;
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow-x: clip;
   line-height: 1.5;
 }
 
@@ -76,13 +76,97 @@ code {
   padding: 0 18px;
 }
 
+/* Continuous Full-Page Atmospheric Parallax Field (runs top to bottom) */
+.continuous-parallax-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.main-content, .site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.cp-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(64px);
+  will-change: transform, translate;
+  opacity: 0.42;
+}
+
+.cp-orb-sky-a {
+  top: 12vh;
+  left: -10vw;
+  width: 36vw;
+  height: 36vw;
+  max-width: 480px;
+  max-height: 480px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.34), transparent 72%);
+}
+
+.cp-orb-lime-a {
+  top: 48vh;
+  right: -8vw;
+  width: 30vw;
+  height: 30vw;
+  max-width: 420px;
+  max-height: 420px;
+  background: radial-gradient(circle, rgba(216, 255, 84, 0.34), transparent 72%);
+}
+
+.cp-orb-sky-b {
+  bottom: -14vh;
+  left: 16vw;
+  width: 34vw;
+  height: 34vw;
+  max-width: 460px;
+  max-height: 460px;
+  background: radial-gradient(circle, rgba(2, 112, 206, 0.22), transparent 72%);
+}
+
+.cp-orb-lime-b {
+  bottom: 22vh;
+  right: 12vw;
+  width: 24vw;
+  height: 24vw;
+  max-width: 340px;
+  max-height: 340px;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.16), transparent 72%);
+}
+
+.cp-ring {
+  position: absolute;
+  border-radius: 999px;
+  border: 1px dashed rgba(2, 112, 206, 0.16);
+  will-change: transform, translate, rotate;
+}
+
+.cp-ring-a {
+  top: 26vh;
+  right: 6vw;
+  width: 260px;
+  height: 260px;
+}
+
+.cp-ring-b {
+  bottom: 18vh;
+  left: 4vw;
+  width: 210px;
+  height: 210px;
+  border-color: rgba(16, 185, 129, 0.18);
+}
+
 /* Scroll Progress Bar */
 .scroll-progress-track {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 3.5px;
+  height: 4px;
   z-index: 200;
   background: rgba(15, 23, 42, 0.06);
   pointer-events: none;
@@ -92,7 +176,20 @@ code {
   height: 100%;
   width: 0%;
   background: linear-gradient(90deg, #0270CE, #38BDF8, #D8FF54);
-  transition: width 60ms linear;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+  transition: width 40ms linear;
+}
+
+.nav-depth-pill {
+  font-family: var(--font-sf-compact-rounded);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #0D1014;
+  color: #D8FF54;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 /* Sticky Floating Navbar (slides down after scrolling past hero) */
@@ -316,7 +413,56 @@ code {
   text-align: center;
   max-width: 720px;
   margin: 40px auto 34px;
-  will-change: transform;
+  will-change: transform, translate, scale;
+}
+
+.hero-word {
+  display: inline-block;
+  animation: heroWordUp 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--w, 0) * 55ms);
+}
+
+@keyframes heroWordUp {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) rotateX(18deg);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg);
+    filter: blur(0px);
+  }
+}
+
+/* Specular Sheen Sweep + Magnetic CTA hover */
+.sheen-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.sheen-card::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  left: -65%;
+  width: 45%;
+  height: 180%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.36) 50%, transparent 80%);
+  transform: skewX(-22deg);
+  pointer-events: none;
+  animation: sheenSweep 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes sheenSweep {
+  0%, 58% { left: -70%; opacity: 0; }
+  64% { opacity: 0.9; }
+  88% { left: 135%; opacity: 0; }
+  100% { left: 135%; opacity: 0; }
+}
+
+[data-magnetic] {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background 160ms ease, box-shadow 220ms ease;
 }
 
 .sky-hero-title {
@@ -680,22 +826,43 @@ code {
 }
 
 /* ==========================================================================
-   SECTION SHELLS & REVEALS
+   SECTION SHELLS & SCROLL CHOREOGRAPHY (Always Visible - Zero White Screen)
    ========================================================================== */
 .section-block {
   padding: 84px 0;
   position: relative;
+  overflow-x: clip;
 }
 
 .reveal-section {
-  opacity: 0;
-  transform: translateY(32px);
-  transition: opacity 640ms cubic-bezier(0.16, 1, 0.3, 1), transform 640ms cubic-bezier(0.16, 1, 0.3, 1);
+  opacity: 1;
+  transform: none;
+  will-change: transform;
 }
 
 .reveal-section.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
+}
+
+/* Pointer spotlight glow overlay on MotionSites-style cards */
+.bento-card, .browser-dl-card, .step-card, .tech-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.bento-card::before, .browser-dl-card::before, .step-card::before, .tech-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.14), transparent 65%);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.bento-card:hover::before, .browser-dl-card:hover::before, .step-card:hover::before, .tech-card:hover::before {
+  opacity: 1;
 }
 
 .section-head {
@@ -1476,9 +1643,30 @@ code {
 }
 
 .pipeline-steps-rail {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding-left: 16px;
+}
+
+.pipeline-rail-track {
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+.pipeline-rail-fill {
+  width: 100%;
+  height: 25%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0270CE, #38BDF8, #D8FF54);
+  transition: height 160ms linear;
 }
 
 .pipeline-pill {
@@ -2205,6 +2393,7 @@ code {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track, .bento-orbit-ring, .cam-beam { animation: none; }
+  .marquee-track, .bento-orbit-ring, .cam-beam, .hero-word, .sheen-card::after { animation: none; opacity: 1; transform: none; filter: none; }
   .reveal-section { opacity: 1; transform: none; transition: none; }
+  .continuous-parallax-field { display: none; }
 }

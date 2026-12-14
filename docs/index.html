@@ -9,6 +9,16 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <!-- Continuous Full-Page Atmospheric Parallax Field (runs top to bottom in one scroll) -->
+  <div class="continuous-parallax-field" aria-hidden="true">
+    <div id="cp-orb-1" class="cp-orb cp-orb-sky-a"></div>
+    <div id="cp-orb-2" class="cp-orb cp-orb-lime-a"></div>
+    <div id="cp-orb-3" class="cp-orb cp-orb-sky-b"></div>
+    <div id="cp-orb-4" class="cp-orb cp-orb-lime-b"></div>
+    <div id="cp-ring-1" class="cp-ring cp-ring-a"></div>
+    <div id="cp-ring-2" class="cp-ring cp-ring-b"></div>
+  </div>
+
   <!-- Scroll progress bar -->
   <div class="scroll-progress-track" aria-hidden="true">
     <div id="scroll-progress" class="scroll-progress-bar"></div>
@@ -27,6 +37,7 @@
         </span>
         <span class="brand-wordmark">TabScan</span>
         <span class="version-pill">v1.4.0</span>
+        <span id="nav-depth-pill" class="nav-depth-pill">0% &bull; Hero</span>
       </a>
       <nav class="sticky-links">
         <a href="#about">About</a>
@@ -37,7 +48,7 @@
         <a href="#future-scope">Private DNS</a>
       </nav>
       <div class="sticky-actions">
-        <a class="btn-pill lime sm" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">Download .ZIP</a>
+        <a class="btn-pill lime sm" data-magnetic href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">Download .ZIP</a>
       </div>
     </div>
   </header>
@@ -77,22 +88,28 @@
               <a href="#future-scope">ROADMAP</a>
             </nav>
 
-            <a class="btn-lime-pill" href="#downloads">
+            <a class="btn-lime-pill" data-magnetic href="#downloads">
               <span>GET EXTENSION</span>
             </a>
           </div>
 
           <!-- Centered Hero Headline & Dual CTAs -->
-          <div class="hero-center-copy" data-parallax-y="0.14">
+          <div class="hero-center-copy" data-parallax-y="0.24" data-parallax-scale="-0.06">
             <h1 class="sky-hero-title">
-              Protecting every tab with<br />AI and precision
+              <span class="hero-word" style="--w:0">Protecting</span>
+              <span class="hero-word" style="--w:1">every</span>
+              <span class="hero-word" style="--w:2">tab</span>
+              <span class="hero-word" style="--w:3">with</span><br />
+              <span class="hero-word" style="--w:4">AI</span>
+              <span class="hero-word" style="--w:5">and</span>
+              <span class="hero-word" style="--w:6">precision</span>
             </h1>
             <p class="sky-hero-sub">
               TabScan automatically decodes QR codes and inspects links across your browser using on-device <strong>TabScan-ML-v3.0</strong> and a continuous looping feedback model—silent when safe, instant alerts on threats.
             </p>
             <div class="sky-hero-ctas">
-              <a href="#sandbox" class="btn-sky-ghost">TRY LIVE DEMO</a>
-              <a href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip" class="btn-lime-cta">
+              <a href="#sandbox" class="btn-sky-ghost" data-magnetic>TRY LIVE DEMO</a>
+              <a href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip" class="btn-lime-cta sheen-card" data-magnetic>
                 <span>DOWNLOAD ZIP</span>
                 <span class="lime-arrow-circle" aria-hidden="true">
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
@@ -244,17 +261,17 @@
               <div class="bento-orbit-ring"></div>
               <div class="bento-shield-core">v3.0</div>
             </div>
-            <div class="bento-white-inset">
-              <div class="bento-metric-lg">25+</div>
+            <div class="bento-white-inset" data-parallax-y="-0.04">
+              <div class="bento-metric-lg" data-count-to="25" data-count-suffix="+">25+</div>
               <p>On-device lexical, brand-spoof, IDN &amp; multi-tenant QR threat signals.</p>
             </div>
           </article>
 
           <!-- Center Tall Light Card -->
-          <article class="bento-card bento-light" data-parallax-y="-0.06">
+          <article class="bento-card bento-light" data-parallax-y="-0.08">
             <div>
               <div class="bento-sub-label">100% on-device privacy</div>
-              <div class="bento-metric-xl">100%</div>
+              <div class="bento-metric-xl" data-count-to="100" data-count-suffix="%">100%</div>
             </div>
             <div class="bento-light-bottom">
               <div class="avatar-cluster" aria-hidden="true">
@@ -271,15 +288,15 @@
 
           <!-- Right Column Stacked Cards -->
           <div class="bento-right-stack">
-            <article class="bento-card bento-lime" data-parallax-y="0.10">
+            <article class="bento-card bento-lime sheen-card" data-parallax-y="0.12">
               <div class="bento-sub-label dark">Looping Feedback &amp; Vault</div>
-              <div class="bento-metric-xl">500 MB</div>
+              <div class="bento-metric-xl" data-count-to="500" data-count-suffix=" MB">500 MB</div>
               <p>Local IndexedDB fallback vault + continuous online ML retraining while you surf.</p>
             </article>
 
-            <article class="bento-card bento-obsidian" data-parallax-y="-0.07">
+            <article class="bento-card bento-obsidian" data-parallax-y="-0.09">
               <span class="obsidian-label">Supported Browsers</span>
-              <strong class="obsidian-value">6+</strong>
+              <strong class="obsidian-value" data-count-to="6" data-count-suffix="+">6+</strong>
             </article>
           </div>
         </div>
@@ -298,7 +315,7 @@
         </div>
 
         <!-- Primary Featured Download Banner -->
-        <div class="download-hero-bar" data-parallax-scale="0.04">
+        <div class="download-hero-bar sheen-card" data-parallax-y="0.06" data-parallax-scale="0.04">
           <div class="download-hero-info">
             <div class="download-badge-row">
               <span class="verdict-pill safe">VERIFIED RELEASE &bull; v1.4.0</span>
@@ -308,7 +325,7 @@
             <p>Includes live Camera QR Scanner, <code>TabScan-ML-v3.0</code>, Continuous Looping Feedback Learner, Apple SF Pro &amp; SF Compact UI, and 500 MB Local Vault.</p>
           </div>
           <div class="download-hero-actions">
-            <a id="primary-zip-download" class="btn-lime-cta lg" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">
+            <a id="primary-zip-download" class="btn-lime-cta lg sheen-card" data-magnetic href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">
               <span>Download Extension .ZIP</span>
               <span class="lime-arrow-circle" aria-hidden="true">
                 <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
@@ -491,6 +508,9 @@
             <h3>4 Stages in &lt; 25 ms</h3>
             <p class="pin-sticky-sub">Every image, canvas, SVG QR, and hyperlink passes through deterministic unshortening, TabScan-ML-v3.0 scoring, and incremental feedback learning.</p>
             <div class="pipeline-steps-rail">
+              <div class="pipeline-rail-track" aria-hidden="true">
+                <div id="pipeline-progress-fill" class="pipeline-rail-fill"></div>
+              </div>
               <a href="#step-01" class="pipeline-pill is-active" data-step="0">
                 <span class="step-num">01</span>
                 <span>Auto-Scan Page &amp; QR</span>
@@ -834,7 +854,7 @@
             <p>Free open-source Manifest V3 extension with zero telemetry, Apple San Francisco UI, and real-time QR &amp; link ML protection.</p>
           </div>
           <div class="sky-cta-actions">
-            <a class="btn-lime-cta lg" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">
+            <a class="btn-lime-cta lg sheen-card" data-magnetic href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">
               <span>Download .ZIP</span>
               <span class="lime-arrow-circle" aria-hidden="true">
                 <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
@@ -842,7 +862,7 @@
                 </svg>
               </span>
             </a>
-            <button id="open-install-modal-cta" type="button" class="btn-sky-ghost">INSTALL GUIDE</button>
+            <button id="open-install-modal-cta" type="button" class="btn-sky-ghost" data-magnetic>INSTALL GUIDE</button>
           </div>
         </div>
       </div>
@@ -911,6 +931,8 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./qr-libs.js"></script>
+  <script defer src="./app.js"></script>
 </body>
 </html>

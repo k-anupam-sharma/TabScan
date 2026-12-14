@@ -1,15 +1,19 @@
-import {
-  MODEL_VERSION,
-  NVIDIA_MODELS,
-  analyzeScan,
-  applyLoopingFeedback,
-  applyUserFeedback,
-  buildVaultZip,
-  createEmptyOnlineModel,
-  localSimpleSummary,
-  summarizeScan,
-} from "./engine.js";
-import { decodeQrRgba, qrToCanvas } from "./qr-libs.js";
+(function () {
+  "use strict";
+
+  const {
+    MODEL_VERSION,
+    NVIDIA_MODELS,
+    analyzeScan,
+    applyLoopingFeedback,
+    applyUserFeedback,
+    buildVaultZip,
+    createEmptyOnlineModel,
+    localSimpleSummary,
+    summarizeScan,
+  } = globalThis.TabScanEngine;
+
+  const { decodeQrRgba, qrToCanvas } = globalThis.TabScanQrLibs;
 
 const STORAGE_KEY = "tabscan_web_demo_v1";
 
@@ -228,46 +232,152 @@ function initMotionsAndParallax() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const progressEl = $("scroll-progress");
   const stickyNav = $("sticky-nav");
+  const navDepthPill = $("nav-depth-pill");
   const marqueeTrack = $("scroll-marquee-track");
+  const pipelineFill = $("pipeline-progress-fill");
+
+  const cpOrb1 = $("cp-orb-1");
+  const cpOrb2 = $("cp-orb-2");
+  const cpOrb3 = $("cp-orb-3");
+  const cpOrb4 = $("cp-orb-4");
+  const cpRing1 = $("cp-ring-1");
+  const cpRing2 = $("cp-ring-2");
+
   const parallaxEls = Array.from(
     document.querySelectorAll("[data-parallax-y], [data-parallax-x], [data-parallax-scale], [data-parallax-rotate]"),
   );
+  const perspectiveEls = Array.from(
+    document.querySelectorAll(".section-head, .editorial-head, .sandbox-grid, .cam-grid, .vault-showcase-grid, .sky-cta-banner"),
+  );
+  const arcCards = Array.from(document.querySelectorAll(".arc-card"));
   const revealEls = Array.from(document.querySelectorAll(".reveal-section"));
   const pipelinePills = Array.from(document.querySelectorAll(".pipeline-pill[data-step]"));
   const stepCards = Array.from(document.querySelectorAll("[data-step-card]"));
+  const sectionsNav = [
+    { id: "top", label: "Hero" },
+    { id: "about", label: "About" },
+    { id: "downloads", label: "Downloads" },
+    { id: "how-it-works", label: "Pipeline" },
+    { id: "sandbox", label: "Sandbox" },
+    { id: "camera-scanner", label: "Camera" },
+    { id: "history", label: "Vault" },
+    { id: "future-scope", label: "Roadmap" },
+  ]
+    .map((item) => ({ ...item, el: $(item.id) }))
+    .filter((item) => item.el);
 
-  if ("IntersectionObserver" in window && !reduced) {
-    const revObserver = new IntersectionObserver(
+  revealEls.forEach((el) => el.classList.add("is-visible"));
+
+  // Animated count-up metrics in About Bento cards
+  const countEls = Array.from(document.querySelectorAll("[data-count-to]"));
+  const animateCounter = (el) => {
+    if (el.dataset.counted === "1") return;
+    el.dataset.counted = "1";
+    const target = Number.parseFloat(el.dataset.countTo || "0");
+    const suffix = el.dataset.countSuffix || "";
+    if (reduced || !Number.isFinite(target) || target <= 0) {
+      el.textContent = `${target}${suffix}`;
+      return;
+    }
+    const start = performance.now();
+    const duration = 950;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = Math.round(target * eased);
+      el.textContent = `${val}${suffix}`;
+      if (t < 1) {
+        window.requestAnimationFrame(step);
+      } else {
+        el.textContent = `${target}${suffix}`;
+      }
+    };
+    window.requestAnimationFrame(step);
+  };
+
+  if ("IntersectionObserver" in window && countEls.length > 0) {
+    const cntObs = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
+            animateCounter(entry.target);
           }
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -40px 0px" },
+      { threshold: 0.25 },
     );
-    revealEls.forEach((el) => revObserver.observe(el));
-  } else {
-    revealEls.forEach((el) => el.classList.add("is-visible"));
+    countEls.forEach((el) => cntObs.observe(el));
   }
 
-  let ticking = false;
-  const updateScrollEffects = () => {
-    ticking = false;
-    const scrollY = window.scrollY || window.pageYOffset || 0;
-    const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    const pct = Math.min(100, Math.max(0, (scrollY / docHeight) * 100));
+  let targetScrollY = window.scrollY || window.pageYOffset || 0;
+  let smoothScrollY = targetScrollY;
+  let prevSmoothY = targetScrollY;
+  let rafId = 0;
+
+  const renderFrame = () => {
+    rafId = 0;
+    const vh = Math.max(1, window.innerHeight || 800);
+    const docHeight = Math.max(1, document.documentElement.scrollHeight - vh);
+
+    if (reduced) {
+      smoothScrollY = targetScrollY;
+    } else {
+      smoothScrollY += (targetScrollY - smoothScrollY) * 0.16;
+      if (Math.abs(targetScrollY - smoothScrollY) < 0.25) {
+        smoothScrollY = targetScrollY;
+      }
+    }
+
+    const scrollVel = smoothScrollY - prevSmoothY;
+    prevSmoothY = smoothScrollY;
+    const globalProgress = Math.min(1, Math.max(0, smoothScrollY / docHeight));
+    const pct = globalProgress * 100;
+
+    document.documentElement.style.setProperty("--scroll-p", globalProgress.toFixed(4));
     if (progressEl) {
       progressEl.style.width = `${pct.toFixed(2)}%`;
     }
 
     if (stickyNav) {
-      stickyNav.classList.toggle("is-visible", scrollY > 420);
+      stickyNav.classList.toggle("is-visible", targetScrollY > 360);
+    }
+
+    if (navDepthPill && sectionsNav.length > 0) {
+      let currentLabel = sectionsNav[0].label;
+      const probeY = vh * 0.36;
+      for (const s of sectionsNav) {
+        if (s.el.getBoundingClientRect().top <= probeY) {
+          currentLabel = s.label;
+        }
+      }
+      navDepthPill.textContent = `${Math.round(pct)}% \u2022 ${currentLabel}`;
     }
 
     if (!reduced) {
-      const vh = window.innerHeight || 800;
+      // 1. Continuous top-to-bottom atmospheric backdrop field (0.0 -> 1.0)
+      if (cpOrb1) {
+        cpOrb1.style.translate = `${(Math.sin(globalProgress * Math.PI * 2) * 70).toFixed(1)}px ${(globalProgress * -vh * 0.38).toFixed(1)}px`;
+        cpOrb1.style.scale = (1 + Math.sin(globalProgress * Math.PI) * 0.14).toFixed(3);
+      }
+      if (cpOrb2) {
+        cpOrb2.style.translate = `${(-Math.cos(globalProgress * Math.PI * 1.5) * 65).toFixed(1)}px ${(globalProgress * -vh * 0.52).toFixed(1)}px`;
+      }
+      if (cpOrb3) {
+        cpOrb3.style.translate = `${(globalProgress * 110).toFixed(1)}px ${((1 - globalProgress) * 90 - 45).toFixed(1)}px`;
+      }
+      if (cpOrb4) {
+        cpOrb4.style.translate = `${(-globalProgress * 95).toFixed(1)}px ${(Math.sin(globalProgress * Math.PI * 3) * 48).toFixed(1)}px`;
+      }
+      if (cpRing1) {
+        cpRing1.style.translate = `${(Math.sin(globalProgress * Math.PI * 2) * 32).toFixed(1)}px ${(globalProgress * -vh * 0.25).toFixed(1)}px`;
+        cpRing1.style.rotate = `${(globalProgress * 220).toFixed(1)}deg`;
+      }
+      if (cpRing2) {
+        cpRing2.style.translate = `${(-Math.sin(globalProgress * Math.PI * 2) * 28).toFixed(1)}px ${(globalProgress * -vh * 0.18).toFixed(1)}px`;
+        cpRing2.style.rotate = `${(-globalProgress * 180).toFixed(1)}deg`;
+      }
+
+      // 2. Viewport-normalized parallax layers ([data-parallax-*])
       for (const el of parallaxEls) {
         const py = Number.parseFloat(el.dataset.parallaxY || "0");
         const px = Number.parseFloat(el.dataset.parallaxX || "0");
@@ -275,67 +385,123 @@ function initMotionsAndParallax() {
         const pr = Number.parseFloat(el.dataset.parallaxRotate || "0");
         const rect = el.getBoundingClientRect();
         const centerOffset = rect.top + rect.height * 0.5 - vh * 0.5;
-        const clamped = Math.max(-650, Math.min(650, centerOffset));
+        const clamped = Math.max(-vh * 1.2, Math.min(vh * 1.2, centerOffset));
         const norm = clamped / vh;
 
         if (py !== 0 || px !== 0) {
-          const ty = clamped * py * -0.26;
-          const tx = clamped * px * 0.24;
+          const ty = clamped * py * -0.34;
+          const tx = clamped * px * 0.28;
           el.style.translate = `${tx.toFixed(1)}px ${ty.toFixed(1)}px`;
         }
         if (ps !== 0) {
-          const sc = Math.max(0.86, Math.min(1.12, 1 - Math.abs(norm) * ps));
+          const sc = Math.max(0.86, Math.min(1.12, 1 - Math.abs(norm) * ps * 1.35));
           el.style.scale = sc.toFixed(3);
         }
         if (pr !== 0) {
-          const deg = (norm * pr * 45).toFixed(2);
+          const deg = (norm * pr * 55 + smoothScrollY * 0.05).toFixed(2);
           el.style.rotate = `${deg}deg`;
         }
       }
 
+      // 3. 3D Hero Card Arc fan-out on scroll
+      const arcSpread = Math.min(1.4, Math.max(-0.4, smoothScrollY / (vh * 0.8)));
+      arcCards.forEach((card, idx) => {
+        const distFromCenter = idx - 3;
+        const dx = distFromCenter * arcSpread * 11;
+        const dy = Math.abs(distFromCenter) * arcSpread * -9;
+        card.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
+      });
+
+      // 4. Continuous 3D scroll tilt on major section frames (never hides content)
+      for (const el of perspectiveEls) {
+        const rect = el.getBoundingClientRect();
+        const norm = Math.max(-1, Math.min(1, (rect.top + rect.height * 0.5 - vh * 0.5) / vh));
+        const rx = (-norm * 3.0).toFixed(2);
+        el.style.transform = `perspective(1200px) rotateX(${rx}deg)`;
+      }
+
+      // 5. Velocity-reactive marquee scrub + dynamic skewX on wrapper
       if (marqueeTrack) {
-        marqueeTrack.style.translate = `${(-(scrollY * 0.14) % 320).toFixed(1)}px 0`;
+        const velSkew = Math.max(-3.5, Math.min(3.5, scrollVel * -0.09));
+        marqueeTrack.style.translate = `${(-(smoothScrollY * 0.22) % 360).toFixed(1)}px 0`;
+        if (marqueeTrack.parentElement) {
+          marqueeTrack.parentElement.style.transform = `skewX(${velSkew.toFixed(2)}deg)`;
+        }
       }
     }
 
+    // 6. Sticky pipeline active step + continuous progress fill bar
     if (stepCards.length > 0 && pipelinePills.length > 0) {
       let activeIdx = 0;
-      const anchorY = window.innerHeight * 0.38;
+      const anchorY = vh * 0.4;
       stepCards.forEach((card, idx) => {
-        const rect = card.getBoundingClientRect();
-        if (rect.top <= anchorY) {
+        if (card.getBoundingClientRect().top <= anchorY) {
           activeIdx = idx;
         }
       });
       pipelinePills.forEach((pill, idx) => {
         pill.classList.toggle("is-active", idx === activeIdx);
       });
+      if (pipelineFill) {
+        const firstRect = stepCards[0].getBoundingClientRect();
+        const lastRect = stepCards[stepCards.length - 1].getBoundingClientRect();
+        const totalSpan = Math.max(1, lastRect.bottom - firstRect.top);
+        const passed = Math.max(0, Math.min(totalSpan, anchorY - firstRect.top));
+        const fillPct = Math.max(18, Math.min(100, (passed / totalSpan) * 100));
+        pipelineFill.style.height = `${fillPct.toFixed(1)}%`;
+      }
+    }
+
+    if (!reduced && (Math.abs(targetScrollY - smoothScrollY) >= 0.25 || Math.abs(scrollVel) > 0.15)) {
+      rafId = window.requestAnimationFrame(renderFrame);
     }
   };
 
-  const requestTick = () => {
-    if (!ticking) {
-      ticking = true;
-      window.requestAnimationFrame(updateScrollEffects);
+  const scheduleFrame = () => {
+    targetScrollY = window.scrollY || window.pageYOffset || 0;
+    if (!rafId) {
+      rafId = window.requestAnimationFrame(renderFrame);
     }
   };
 
-  window.addEventListener("scroll", requestTick, { passive: true });
-  window.addEventListener("resize", requestTick, { passive: true });
-  updateScrollEffects();
+  window.addEventListener("scroll", scheduleFrame, { passive: true });
+  window.addEventListener("resize", scheduleFrame, { passive: true });
+  renderFrame();
 
   if (!reduced) {
-    document.querySelectorAll(".tilt-card").forEach((card) => {
+    // Spotlight glow + 3D tilt on cards
+    document.querySelectorAll(".bento-card, .browser-dl-card, .step-card, .tech-card").forEach((card) => {
       card.addEventListener("pointermove", (e) => {
         const rect = card.getBoundingClientRect();
-        const x = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
-        const y = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
-        const rx = (-y * 5).toFixed(2);
-        const ry = (x * 6).toFixed(2);
-        card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-2px)`;
+        const localX = e.clientX - rect.left;
+        const localY = e.clientY - rect.top;
+        card.style.setProperty("--mx", `${localX.toFixed(1)}px`);
+        card.style.setProperty("--my", `${localY.toFixed(1)}px`);
+        if (card.classList.contains("tilt-card")) {
+          const x = localX / Math.max(1, rect.width) - 0.5;
+          const y = localY / Math.max(1, rect.height) - 0.5;
+          const rx = (-y * 5.5).toFixed(2);
+          const ry = (x * 6.5).toFixed(2);
+          card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-3px)`;
+        }
       });
       card.addEventListener("pointerleave", () => {
-        card.style.transform = "";
+        if (card.classList.contains("tilt-card")) {
+          card.style.transform = "";
+        }
+      });
+    });
+
+    // Magnetic buttons
+    document.querySelectorAll("[data-magnetic]").forEach((btn) => {
+      btn.addEventListener("pointermove", (e) => {
+        const rect = btn.getBoundingClientRect();
+        const x = (e.clientX - (rect.left + rect.width * 0.5)) * 0.22;
+        const y = (e.clientY - (rect.top + rect.height * 0.5)) * 0.28;
+        btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      });
+      btn.addEventListener("pointerleave", () => {
+        btn.style.transform = "";
       });
     });
   }
@@ -1133,3 +1299,4 @@ document.addEventListener("DOMContentLoaded", () => {
   initReplica();
   initInstallModal();
 });
+})();
