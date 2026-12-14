@@ -2587,21 +2587,33 @@ function byteSize(obj) {
   }
 }
 
+const dbCache = new Map();
 function openVaultDb(name = DB_NAME) {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
-  return new Promise((resolve) => {
+  if (dbCache.has(name)) return dbCache.get(name);
+  const p = new Promise((resolve) => {
     try {
       const req = indexedDB.open(name, DB_VERSION);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onclose = () => dbCache.delete(name);
+        resolve(db);
+      };
+      req.onerror = () => {
+        dbCache.delete(name);
+        resolve(null);
+      };
     } catch {
+      dbCache.delete(name);
       resolve(null);
     }
   });
+  dbCache.set(name, p);
+  return p;
 }
 
 async function idbGet(key, dbName = DB_NAME) {
@@ -2901,13 +2913,17 @@ async function unshortenUrl(rawUrl) {
   return runFetch("GET");
 }
 
+let threatFeedFailStreak = 0;
+let threatFeedBackoffUntil = 0;
+
 async function checkThreatFeed(targetUrl) {
   const now = Date.now();
+  if (now < threatFeedBackoffUntil) return null;
   const cached = threatCache.get(targetUrl);
   if (cached && cached.expiresAt > now) return cached.match;
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 2500);
+  const timer = setTimeout(() => ctrl.abort(), 2000);
   try {
     const body = new URLSearchParams({ url: targetUrl }).toString();
     const res = await fetch("https://urlhaus-api.abuse.ch/v1/url/", {
@@ -2916,7 +2932,12 @@ async function checkThreatFeed(targetUrl) {
       body,
       signal: ctrl.signal,
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      threatFeedFailStreak++;
+      if (threatFeedFailStreak >= 3) threatFeedBackoffUntil = now + 20000;
+      return null;
+    }
+    threatFeedFailStreak = 0;
     const json = await res.json();
     if (json.query_status === "ok" && json.threat) {
       const match = {
@@ -2930,6 +2951,8 @@ async function checkThreatFeed(targetUrl) {
     threatCache.set(targetUrl, { match: null, expiresAt: now + 600000 });
     return null;
   } catch {
+    threatFeedFailStreak++;
+    if (threatFeedFailStreak >= 3) threatFeedBackoffUntil = now + 20000;
     return null;
   } finally {
     clearTimeout(timer);
@@ -2966,11 +2989,19 @@ async function fetchImageAsDataUrl(url) {
   try {
     const res = await fetch(url, { signal: ctrl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const ct = res.headers.get("content-type") || "image/png";
-    if (!ct.startsWith("image/")) throw new Error("Not an image response");
+    const rawCt = (res.headers.get("content-type") || "image/png").split(";")[0].trim().toLowerCase();
     const buf = await res.arrayBuffer();
     if (buf.byteLength > 4 * 1024 * 1024) throw new Error("Image exceeds 4MB limit");
-    return `data:${ct};base64,${bytesToBase64(new Uint8Array(buf))}`;
+    const bytes = new Uint8Array(buf);
+    let mime = rawCt.startsWith("image/") ? rawCt : "";
+    if (!mime && (rawCt === "application/octet-stream" || rawCt === "binary/octet-stream" || !rawCt)) {
+      if (bytes[0] === 0x89 && bytes[1] === 0x50) mime = "image/png";
+      else if (bytes[0] === 0xff && bytes[1] === 0xd8) mime = "image/jpeg";
+      else if (bytes[0] === 0x47 && bytes[1] === 0x49) mime = "image/gif";
+      else if (bytes[0] === 0x52 && bytes[1] === 0x49) mime = "image/webp";
+    }
+    if (!mime) throw new Error("Not an image response");
+    return `data:${mime};base64,${bytesToBase64(bytes)}`;
   } finally {
     clearTimeout(timer);
   }
@@ -3023,7 +3054,12 @@ async function handleMessage(msg, sender) {
       }
 
       const finalUrl = resolvedUrl || candidateUrl;
-      if (finalUrl && settings.liveThreatFeed && /^https?:\/\//i.test(finalUrl)) {
+      if (
+        finalUrl &&
+        settings.liveThreatFeed &&
+        /^https?:\/\//i.test(finalUrl) &&
+        (source === "qr" || !analysis.mlAssessment?.trustedDomainMatch)
+      ) {
         const hit = await checkThreatFeed(finalUrl);
         if (hit) analysis = applyThreatHit(analysis, hit);
       }
@@ -3081,6 +3117,50 @@ async function handleMessage(msg, sender) {
       }
 
       return { ok: true, analysis };
+    }
+
+    case "BATCH_OBSERVE_LINKS": {
+      const items = Array.isArray(msg.payload?.items) ? msg.payload.items.slice(0, 60) : [];
+      if (items.length === 0) return { ok: true, learned: 0, alerts: [] };
+      const [settings, initialModel, initialPatterns] = await Promise.all([
+        loadSettings(),
+        loadMlModel(),
+        loadPatterns(),
+      ]);
+      let model = initialModel;
+      let patterns = initialPatterns;
+      const alerts = [];
+      for (const item of items) {
+        let a = analyzeScan(
+          {
+            source: "link",
+            rawContent: item.rawContent,
+            anchorText: item.anchorText,
+            sourcePageUrl: item.sourcePageUrl,
+            sourcePageTitle: item.sourcePageTitle,
+            allowlistDomains: settings.allowlistDomains,
+          },
+          model
+        );
+        if (settings.enableFeedbackLoop) {
+          const loopRes = applyLoopingFeedback(a, patterns, settings.allowlistDomains, model);
+          a = loopRes.analysis;
+          patterns = loopRes.updatedPatterns;
+          model = loopRes.updatedModel;
+        }
+        if (a.verdict !== "safe" || a.repeatScamMatch?.matched) {
+          a = { ...a, simpleSummary: localSimpleSummary(a), summaryProvider: "local_simple" };
+          await recordScan(a, patterns, model);
+          alerts.push(a);
+        }
+      }
+      if (alerts.length === 0) {
+        await enqueueWrite(async () => {
+          const history = await loadHistory();
+          await persistVault(history, patterns, model);
+        });
+      }
+      return { ok: true, learned: items.length, alerts };
     }
 
     case "SUBMIT_FEEDBACK": {
