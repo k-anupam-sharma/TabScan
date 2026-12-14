@@ -133,7 +133,7 @@ sequenceDiagram
 ## Key Features
 
 - **Apple San Francisco Typography:** Cleanly styled with **SF Pro** (`Display` for titles, `Text` for body, `Rounded` for interactive controls & tabular stats) and **SF Compact** (`Text` & `Rounded` for tight badges, chips, and compact metadata).
-- **Live Camera & Photo QR Scanner ([scanner.html](file:///c:/Users/Anupam/Downloads/scamlens-extension/scanner.html)):** Scan physical QR codes on posters, standees, or phone screens via webcam, or upload any QR screenshot.
+- **Live Camera & Photo QR Scanner ([scanner.html](scanner.html)):** Scan physical QR codes on posters, standees, or phone screens via webcam, or upload any QR screenshot.
 - **One-Click `Open` Button on Every Scanned QR:** Open any scanned link directly in a new browser tab from the extension popup, live scanner, session history, or floating alert card (with confirmation prompts for `Unsafe` links).
 - **Compact `X`-Dismissible Alerts:** Floating shadow-DOM cards stay viewport-bounded, pin a crisp `X` close icon at the top, and support `Escape`-key dismissal.
 - **500 MB Local Vault & Host Export:** All history, learned scam fingerprints, and adaptive ML weights stay strictly local inside IndexedDB (`unlimitedStorage` up to 500 MB) with one-click export to `.ZIP` (CSV + JSON + manifest) or `.JSON` on your computer.
@@ -177,3 +177,33 @@ TabScan does **not** run third-party analytics or upload your browsing history t
 - QR decoding, URL classification, and looping feedback ML run **100% locally** in your browser.
 - Optional network calls occur only if enabled in Settings: URL shortener expansion, `urlhaus-api.abuse.ch` threat lookups, and `integrate.api.nvidia.com` plain-English summaries when you provide your own API key.
 - Legacy `ScamLens` storage data is automatically migrated to `TabScan` keys (`tabscan_*`) on first run.
+
+---
+
+## Future Scope (OS-Level & Cross-Platform Expansion)
+
+Because many everyday users prefer not to install dedicated mobile security apps, TabScan's future roadmap brings the same **TabScan-ML-v3.0** and **Looping Feedback** intelligence directly to the **Android / mobile OS level** and shared threat layers:
+
+```mermaid
+flowchart LR
+    EXT["Desktop Browser Extension<br/>(DOM QRs · Paths · Shorteners · HUD)"] -->|Shared Confirmed Threat Fingerprints| BRAIN["TabScan Threat & ML Brain<br/>(ML v3.0 + Looping Patterns + RDAP Age)"]
+    PWA["Mobile Web Scanner PWA<br/>(Zero-Install Camera · UPI · Wi-Fi · SMS QRs)"] -->|Reports Suspicious Domains| BRAIN
+    BRAIN -->|Syncs Domain Block & Risk Priors| DNS["TabScan Private DNS Server<br/>(DoT :853 & DoH :443)"]
+    DNS -->|"Protects Entire OS (Zero App Install)"| PH["Android / iOS / Windows / Routers<br/>(Chrome · WhatsApp · SMS · Gmail · WebViews)"]
+```
+
+### 1. Custom TabScan Private DNS Server (Zero-Install OS-Wide Protection)
+- **System-Wide Coverage via Built-In OS Settings:** Every Android 9+ device natively supports **Private DNS (DNS-over-TLS on port `853`)**, and modern browsers/iOS/desktops support **DNS-over-HTTPS (`443`)**. Entering one hostname (e.g., `dns.tabscan.app`) routes *every* app's domain lookups (Chrome, WhatsApp, SMS, Gmail, in-app WebViews, stock camera QR scans) through TabScan with **zero app install**.
+- **Real-Time Domain Defense:** Runs `TabScan-ML` domain scoring, brand typosquatting & Punycode/IDN checks, multi-tenant subdomain spoofing detection (e.g., `paypal-verify.github.io`), **RDAP domain-age checks** (flagging burner domains < 14 days old), and live threat feeds (`URLhaus` / `PhishTank`) before a single packet reaches the malicious server.
+- **Architectural Boundary & Pairing:** Because DNS only sees hostnames (not full URL paths like `docs.google.com/forms/...`, URL shortener targets like `bit.ly/...`, or non-HTTP QRs like `WIFI:` / `upi://` / `smsto:`), Private DNS pairs cleanly with a **zero-install hosted Mobile Web Scanner (PWA)** and the **Desktop Browser Extension**.
+
+### 2. True OS-Level Shield (`TabScan OS Service` for OEMs, Custom ROMs & Enterprise MDM)
+- **System-Level Intent & WebView Hooks:** Integrate `TabScan-ML-v3.0` into Android's `ResolverActivity` / `PackageManager` link dispatch and `Android System WebView` so every tapped link—even inside in-app browsers—triggers a pre-flight safety check.
+- **Native Camera QR Pre-Check:** Hook the stock camera's QR pill detection so pointing the phone camera at a phishing QR flags it **amber or red** on-screen before the user taps to open.
+- **Zero-Touch Enterprise Deployment:** Distribute managed Chrome policies + Private DNS profiles silently via Android Enterprise / MDM without requiring employees to install standalone apps.
+
+### 3. Next-Generation Quishing Defenses
+- **Desktop-to-Mobile "QRLJacking" Guard:** Detect live session-hijack login QR codes (rotating `<canvas>` / OAuth / messaging-app session QRs) and warn users before scanning them with a phone.
+- **Pre-Open Domain Age & SSL Inspector:** Surface RDAP domain creation date and TLS certificate issuer mismatches inside the alert card.
+- **Payment & UPI/Crypto Scam Ledger:** Cross-check `upi://` VPAs and crypto wallet addresses against community-reported fraud lists and flag merchant-name mismatches or "collect/refund" lures.
+- **One-Click Shareable Safety Cards:** Export a simple plain-language warning image to share in WhatsApp/family chats when someone forwards a scam QR.
