@@ -227,11 +227,11 @@ function recordScan(input) {
 function initMotionsAndParallax() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const progressEl = $("scroll-progress");
-  const parallaxSelector =
-    "[data-parallax-y], [data-parallax-x], [data-parallax-rotate], [data-parallax-scale], [data-parallax-scrub]";
-  const parallaxEls = Array.from(document.querySelectorAll(parallaxSelector));
-  const marqueeWrap = document.querySelector(".marquee-wrap");
-  const pipelineFill = $("pipeline-progress-fill");
+  const stickyNav = $("sticky-nav");
+  const marqueeTrack = $("scroll-marquee-track");
+  const parallaxEls = Array.from(
+    document.querySelectorAll("[data-parallax-y], [data-parallax-x], [data-parallax-scale], [data-parallax-rotate]"),
+  );
   const revealEls = Array.from(document.querySelectorAll(".reveal-section"));
   const pipelinePills = Array.from(document.querySelectorAll(".pipeline-pill[data-step]"));
   const stepCards = Array.from(document.querySelectorAll("[data-step-card]"));
@@ -257,61 +257,44 @@ function initMotionsAndParallax() {
     ticking = false;
     const scrollY = window.scrollY || window.pageYOffset || 0;
     const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    const ratio = Math.min(1, Math.max(0, scrollY / docHeight));
+    const pct = Math.min(100, Math.max(0, (scrollY / docHeight) * 100));
     if (progressEl) {
-      progressEl.style.setProperty("--scroll-progress", ratio.toFixed(4));
+      progressEl.style.width = `${pct.toFixed(2)}%`;
+    }
+
+    if (stickyNav) {
+      stickyNav.classList.toggle("is-visible", scrollY > 420);
     }
 
     if (!reduced) {
       const vh = window.innerHeight || 800;
-      if (marqueeWrap) {
-        marqueeWrap.style.setProperty("--marquee-shift", `${(scrollY * 0.12).toFixed(1)}px`);
-      }
-
       for (const el of parallaxEls) {
         const py = Number.parseFloat(el.dataset.parallaxY || "0");
         const px = Number.parseFloat(el.dataset.parallaxX || "0");
-        const prot = Number.parseFloat(el.dataset.parallaxRotate || "0");
-        const pscaleAmt = Number.parseFloat(el.dataset.parallaxScale || "0");
-        const scrub = el.dataset.parallaxScrub || "";
-
-        if (el.closest(".aurora-bg")) {
-          // Fixed ambient layers travel continuously with total document scroll
-          const travel = Math.min(1200, scrollY);
-          el.style.setProperty("--px", `${(travel * px * 0.45).toFixed(1)}px`);
-          el.style.setProperty("--py", `${(travel * py * -0.35).toFixed(1)}px`);
-          if (prot) {
-            el.style.setProperty("--prot", `${(travel * prot * 0.25).toFixed(2)}deg`);
-          }
-          continue;
-        }
-
+        const ps = Number.parseFloat(el.dataset.parallaxScale || "0");
+        const pr = Number.parseFloat(el.dataset.parallaxRotate || "0");
         const rect = el.getBoundingClientRect();
         const centerOffset = rect.top + rect.height * 0.5 - vh * 0.5;
-        const clamped = Math.max(-640, Math.min(640, centerOffset));
-        const distRatio = Math.min(1, Math.abs(centerOffset) / (vh * 0.9));
+        const clamped = Math.max(-650, Math.min(650, centerOffset));
+        const norm = clamped / vh;
 
-        el.style.setProperty("--px", `${(clamped * px * 0.32).toFixed(1)}px`);
-        el.style.setProperty("--py", `${(clamped * py * -0.32).toFixed(1)}px`);
-        if (prot) {
-          el.style.setProperty("--prot", `${(clamped * prot * 0.35).toFixed(2)}deg`);
+        if (py !== 0 || px !== 0) {
+          const ty = clamped * py * -0.26;
+          const tx = clamped * px * 0.24;
+          el.style.translate = `${tx.toFixed(1)}px ${ty.toFixed(1)}px`;
         }
+        if (ps !== 0) {
+          const sc = Math.max(0.86, Math.min(1.12, 1 - Math.abs(norm) * ps));
+          el.style.scale = sc.toFixed(3);
+        }
+        if (pr !== 0) {
+          const deg = (norm * pr * 45).toFixed(2);
+          el.style.rotate = `${deg}deg`;
+        }
+      }
 
-        if (scrub === "pitch") {
-          const heroLeave = Math.min(1, Math.max(0, -rect.top / (vh * 0.85)));
-          el.style.setProperty("--scrub-rx", `${(heroLeave * 4.5).toFixed(2)}deg`);
-          el.style.setProperty("--pscale", `${(1 - heroLeave * 0.045).toFixed(4)}`);
-        } else if (scrub === "lift") {
-          const enterRatio = Math.min(1, Math.max(0, 1 - rect.top / vh));
-          el.style.setProperty("--pscale", `${(0.96 + enterRatio * 0.04).toFixed(4)}`);
-          el.style.setProperty("--cta-glow-x", `${(18 + enterRatio * 64).toFixed(1)}%`);
-        } else if (scrub === "scale" || pscaleAmt > 0) {
-          const scaleDelta = pscaleAmt > 0 ? pscaleAmt : 0.035;
-          el.style.setProperty("--pscale", `${(1 - distRatio * scaleDelta).toFixed(4)}`);
-          if (scrub === "scale") {
-            el.style.setProperty("--scrub-rx", `${((clamped / vh) * 2.4).toFixed(2)}deg`);
-          }
-        }
+      if (marqueeTrack) {
+        marqueeTrack.style.translate = `${(-(scrollY * 0.14) % 320).toFixed(1)}px 0`;
       }
     }
 
@@ -327,12 +310,6 @@ function initMotionsAndParallax() {
       pipelinePills.forEach((pill, idx) => {
         pill.classList.toggle("is-active", idx === activeIdx);
       });
-      if (pipelineFill) {
-        pipelineFill.style.setProperty(
-          "--pipeline-progress",
-          ((activeIdx + 1) / stepCards.length).toFixed(3),
-        );
-      }
     }
   };
 
@@ -351,20 +328,14 @@ function initMotionsAndParallax() {
     document.querySelectorAll(".tilt-card").forEach((card) => {
       card.addEventListener("pointermove", (e) => {
         const rect = card.getBoundingClientRect();
-        const x = (e.clientX - rect.left) / Math.max(1, rect.width);
-        const y = (e.clientY - rect.top) / Math.max(1, rect.height);
-        const rx = (-(y - 0.5) * 4.5).toFixed(2);
-        const ry = ((x - 0.5) * 5.5).toFixed(2);
-        card.style.setProperty("--tilt-rx", `${rx}deg`);
-        card.style.setProperty("--tilt-ry", `${ry}deg`);
-        card.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
-        card.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+        const x = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+        const y = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+        const rx = (-y * 5).toFixed(2);
+        const ry = (x * 6).toFixed(2);
+        card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-2px)`;
       });
       card.addEventListener("pointerleave", () => {
-        card.style.setProperty("--tilt-rx", "0deg");
-        card.style.setProperty("--tilt-ry", "0deg");
-        card.style.setProperty("--mx", "50%");
-        card.style.setProperty("--my", "50%");
+        card.style.transform = "";
       });
     });
   }
@@ -1129,9 +1100,33 @@ function initInstallModal() {
   });
 }
 
+function initDownloadsSection() {
+  const arcQr = $("arc-qr-preview");
+  if (arcQr) {
+    qrToCanvas(arcQr, "https://devansh1723.github.io/my-phishing-site/", 74);
+  }
+
+  document.querySelectorAll(".copy-browser-url[data-copy-url]").forEach((btn) => {
+    const originalText = btn.textContent || "Copy URL";
+    btn.addEventListener("click", async () => {
+      const url = btn.dataset.copyUrl || "chrome://extensions";
+      try {
+        await navigator.clipboard.writeText(url);
+        btn.textContent = "Copied!";
+        window.setTimeout(() => {
+          btn.textContent = originalText;
+        }, 1600);
+      } catch {
+        btn.textContent = url;
+      }
+    });
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   seedInitialData();
   initMotionsAndParallax();
+  initDownloadsSection();
   initHeroShowcase();
   initSandbox();
   initCameraScanner();

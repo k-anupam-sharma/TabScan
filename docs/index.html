@@ -3,223 +3,486 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TabScan — Real-Time QR &amp; Link Safety Shield (v1.4.0)</title>
-  <meta name="description" content="TabScan v1.4.0 automatically inspects QR codes and links before you open them — featuring TabScan-ML-v3.0, continuous looping feedback learning, compact X-dismissible alerts, one-click Open controls, and OS-level Private DNS future scope." />
+  <title>TabScan — AI-Powered QR &amp; Link Scam Shield (v1.4.0)</title>
+  <meta name="description" content="TabScan v1.4.0 automatically scans QR codes and links across Chrome, Brave, Edge, Arc, Opera, Vivaldi, and Android browsers — featuring TabScan-ML-v3.0, continuous looping feedback learning, compact X-dismissible alerts, and direct .ZIP downloads." />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Scroll progress indicator -->
+  <!-- Scroll progress bar -->
   <div class="scroll-progress-track" aria-hidden="true">
     <div id="scroll-progress" class="scroll-progress-bar"></div>
   </div>
 
-  <!-- Multi-layer parallax aurora + geometric orbital depth backdrop -->
-  <div class="aurora-bg" aria-hidden="true">
-    <div class="aurora-grid" data-parallax-y="0.05"></div>
-    <div class="aurora-orb orb-1" data-parallax-y="0.18" data-parallax-x="-0.05"></div>
-    <div class="aurora-orb orb-2" data-parallax-y="-0.15" data-parallax-x="0.06"></div>
-    <div class="aurora-orb orb-3" data-parallax-y="0.24" data-parallax-x="0.04"></div>
-    <div class="aurora-orb orb-4" data-parallax-y="-0.2" data-parallax-x="-0.06"></div>
-    <div class="parallax-ring ring-1" data-parallax-y="0.14" data-parallax-x="-0.04" data-parallax-rotate="0.04"></div>
-    <div class="parallax-ring ring-2" data-parallax-y="-0.16" data-parallax-x="0.05" data-parallax-rotate="-0.035"></div>
-  </div>
-
-  <!-- Sticky frosted header -->
-  <header class="site-header">
-    <div class="page-wrap header-inner">
-      <a href="#top" class="brand-link" aria-label="TabScan Home">
-        <span class="brand-logo-wrap">
-          <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-            <rect x="2" y="2" width="24" height="24" rx="7" fill="url(#tsBrandGrad)" />
-            <path d="M8.5 11.5V9.5C8.5 8.95 8.95 8.5 9.5 8.5H11.5M16.5 8.5H18.5C19.05 8.5 19.5 8.95 19.5 9.5V11.5M19.5 16.5V18.5C19.5 19.05 19.05 19.5 18.5 19.5H16.5M11.5 19.5H9.5C8.95 19.5 8.5 19.05 8.5 18.5V16.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" />
-            <circle cx="14" cy="14" r="3" fill="#ffffff" />
-            <defs>
-              <linearGradient id="tsBrandGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#3B82F6" />
-                <stop offset="0.55" stop-color="#6366F1" />
-                <stop offset="1" stop-color="#8B5CF6" />
-              </linearGradient>
-            </defs>
+  <!-- Sticky floating top bar (reveals cleanly on scroll) -->
+  <header id="sticky-nav" class="sticky-nav" aria-label="Sticky Navigation">
+    <div class="page-wrap sticky-nav-inner">
+      <a href="#top" class="brand-link">
+        <span class="brand-logo-wrap dark">
+          <svg width="20" height="20" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="24" height="24" rx="7" fill="#0B1117" />
+            <path d="M8.5 11.5V9.5C8.5 8.95 8.95 8.5 9.5 8.5H11.5M16.5 8.5H18.5C19.05 8.5 19.5 8.95 19.5 9.5V11.5M19.5 16.5V18.5C19.5 19.05 19.05 19.5 18.5 19.5H16.5M11.5 19.5H9.5C8.95 19.5 8.5 19.05 8.5 18.5V16.5" stroke="#D8FF54" stroke-width="2.1" stroke-linecap="round" />
+            <circle cx="14" cy="14" r="2.8" fill="#ffffff" />
           </svg>
         </span>
         <span class="brand-wordmark">TabScan</span>
         <span class="version-pill">v1.4.0</span>
       </a>
-
-      <nav class="nav-links" aria-label="Primary Navigation">
+      <nav class="sticky-links">
+        <a href="#about">About</a>
+        <a href="#downloads">Downloads</a>
         <a href="#how-it-works">Pipeline</a>
         <a href="#sandbox">Sandbox</a>
         <a href="#camera-scanner">Camera QR</a>
-        <a href="#tech-stack">ML v3.0</a>
-        <a href="#history">Vault</a>
         <a href="#future-scope">Private DNS</a>
       </nav>
-
-      <div class="header-cta-group">
-        <a class="btn-pill ghost" href="https://github.com/k-anupam-sharma/TabScan" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <button id="open-install-modal-header" type="button" class="btn-pill solid">Try TabScan</button>
+      <div class="sticky-actions">
+        <a class="btn-pill lime sm" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">Download .ZIP</a>
       </div>
     </div>
   </header>
 
   <main id="top" class="main-content">
-    <!-- Hero -->
-    <section class="hero-section">
-      <div class="page-wrap">
-        <div class="sub-strip" data-parallax-y="-0.07" data-parallax-x="-0.025">
-          <span class="sub-pill">TabScan-ML-v3.0</span>
-          <span class="sub-pill">Apple SF Pro &amp; SF Compact</span>
-          <span class="sub-pill">Continuous Looping ML</span>
-          <span class="sub-pill">Compact X-Dismissible HUD</span>
-        </div>
+    <!-- ================================================================
+         HERO SECTION (Sky-Blue Cloud Showcase + 3D Curved Card Arc)
+         ================================================================ -->
+    <section class="sky-hero-section">
+      <div class="page-wrap-wide">
+        <div class="sky-hero-card">
+          <!-- Parallax sky & cloud layers -->
+          <div class="sky-atmosphere" aria-hidden="true">
+            <div class="sky-sun-glow" data-parallax-y="0.18" data-parallax-scale="0.06"></div>
+            <div class="cloud-bank cloud-back-left" data-parallax-y="0.22" data-parallax-x="-0.12"></div>
+            <div class="cloud-bank cloud-back-right" data-parallax-y="0.16" data-parallax-x="0.12"></div>
+            <div class="cloud-bank cloud-front-center" data-parallax-y="0.30"></div>
+          </div>
 
-        <div class="hero-grid">
-          <div class="hero-copy" data-parallax-y="0.07" data-parallax-x="-0.015">
-            <h1 class="hero-title">
-              Scan every QR code &amp; link <span class="hero-gradient-text">before you click.</span>
+          <!-- Hero Top Navigation (matching reference layout) -->
+          <div class="hero-navbar">
+            <a href="#top" class="hero-brand" aria-label="TabScan Home">
+              <span class="hero-brand-icon">
+                <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                  <path d="M5 10V7C5 5.895 5.895 5 7 5H10M18 5H21C22.105 5 23 5.895 23 7V10M23 18V21C23 22.105 22.105 23 21 23H18M10 23H7C5.895 23 5 22.105 5 21V18" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+                  <rect x="10" y="10" width="8" height="8" rx="2.5" fill="#D8FF54" />
+                </svg>
+              </span>
+              <span>TabScan</span>
+            </a>
+
+            <nav class="hero-nav-links" aria-label="Primary Navigation">
+              <a href="#top">HOME</a>
+              <a href="#about">ABOUT</a>
+              <a href="#downloads">DOWNLOADS</a>
+              <a href="#sandbox">SANDBOX</a>
+              <a href="#future-scope">ROADMAP</a>
+            </nav>
+
+            <a class="btn-lime-pill" href="#downloads">
+              <span>GET EXTENSION</span>
+            </a>
+          </div>
+
+          <!-- Centered Hero Headline & Dual CTAs -->
+          <div class="hero-center-copy" data-parallax-y="0.14">
+            <h1 class="sky-hero-title">
+              Protecting every tab with<br />AI and precision
             </h1>
-            <p class="hero-sub">
-              TabScan v1.4.0 quietly inspects QR codes, multi-tenant phishing lures, shortened links, and UPI/Wi-Fi payloads right inside your browser — catching disguised traps without slowing your browsing down.
+            <p class="sky-hero-sub">
+              TabScan automatically decodes QR codes and inspects links across your browser using on-device <strong>TabScan-ML-v3.0</strong> and a continuous looping feedback model—silent when safe, instant alerts on threats.
             </p>
-
-            <div class="hero-ctas">
-              <button id="open-install-modal-hero" type="button" class="btn-pill solid lg">Install TabScan v1.4.0</button>
-              <a href="#sandbox" class="btn-pill indigo lg">Open Live Sandbox</a>
-              <a href="#camera-scanner" class="btn-pill ghost lg">Camera Scanner</a>
-            </div>
-
-            <div class="hero-stats">
-              <div class="glass-shell hero-stat-box tilt-card" data-parallax-y="0.04">
-                <div class="hero-stat-val">Risk-Only</div>
-                <div class="hero-stat-lbl">Silent when safe, alerts only on suspicious or unsafe hits</div>
-              </div>
-              <div class="glass-shell hero-stat-box tilt-card" data-parallax-y="-0.04">
-                <div class="hero-stat-val">500 MB</div>
-                <div class="hero-stat-lbl">IndexedDB local vault fallback + automatic pattern storage</div>
-              </div>
-              <div class="glass-shell hero-stat-box tilt-card" data-parallax-y="0.05">
-                <div class="hero-stat-val">Loop AI</div>
-                <div class="hero-stat-lbl">Real-time online SGD logistic retraining on every page visit</div>
-              </div>
+            <div class="sky-hero-ctas">
+              <a href="#sandbox" class="btn-sky-ghost">TRY LIVE DEMO</a>
+              <a href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip" class="btn-lime-cta">
+                <span>DOWNLOAD ZIP</span>
+                <span class="lime-arrow-circle" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                    <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+              </a>
             </div>
           </div>
 
-          <!-- Floating Parallax HUD Showcase -->
-          <div id="hero-showcase" class="hero-showcase" data-parallax-y="-0.12" data-parallax-x="0.02" data-parallax-scrub="pitch">
-            <div class="hero-float-chip chip-top-right" data-parallax-y="-0.22" data-parallax-x="0.07" data-parallax-rotate="0.025" aria-hidden="true">
-              <span class="float-chip-dot safe"></span>
-              <span>&lt; 25 ms ML-v3.0 Inference</span>
-            </div>
-            <div class="hero-float-chip chip-bottom-left" data-parallax-y="-0.18" data-parallax-x="-0.06" data-parallax-rotate="-0.02" aria-hidden="true">
-              <span class="float-chip-dot indigo"></span>
-              <span>BarcodeDetector + jsQR</span>
-            </div>
-            <div class="glass-shell showcase-frame tilt-card">
-              <div class="showcase-top-bar">
-                <span class="showcase-label">Interactive Page HUD Preview</span>
-                <div class="showcase-tabs" role="tablist" aria-label="HUD preview scenarios">
-                  <button id="showcase-tab-unsafe" type="button" class="chip-tab active is-active" data-hud-mode="unsafe">Unsafe QR</button>
-                  <button id="showcase-tab-safe" type="button" class="chip-tab" data-hud-mode="safe">Safe QR (Silent)</button>
-                  <button id="showcase-tab-spoof" type="button" class="chip-tab" data-hud-mode="spoof">Brand Spoof Link</button>
+          <!-- 3D Curved Floating Card Arc (Parallax + Depth) -->
+          <div class="arc-stage" data-parallax-y="-0.12" data-parallax-scale="-0.04">
+            <div class="arc-track" id="hero-arc-track">
+              <!-- Card 1 (far left) -->
+              <div class="arc-card arc-c1" data-parallax-y="0.06">
+                <div class="arc-mini-kicker">LIVE CAMERA QR</div>
+                <div class="arc-mini-stat">60 fps</div>
+                <div class="arc-mini-bar"><span></span></div>
+                <p>Physical &amp; screen QR decode</p>
+              </div>
+
+              <!-- Card 2 -->
+              <div class="arc-card arc-c2" data-parallax-y="-0.04">
+                <div class="arc-mini-kicker">TRUST SCORE</div>
+                <div class="arc-ledger-row"><span>Safe Sites</span><strong class="ok">99/100</strong></div>
+                <div class="arc-ledger-row"><span>Lookalike</span><strong class="bad">14/100</strong></div>
+                <div class="arc-ledger-row"><span>Shortener</span><strong class="warn">54/100</strong></div>
+              </div>
+
+              <!-- Card 3 (Photo/QR Showcase) -->
+              <div class="arc-card arc-c3 arc-photo-card" data-parallax-y="0.05">
+                <div class="arc-photo-top">
+                  <canvas id="arc-qr-preview" width="74" height="74" aria-label="Sample QR Code"></canvas>
+                </div>
+                <div class="arc-photo-bottom">
+                  <span class="arc-pill-badge">QR Shield</span>
+                  <strong>Auto-Flagged</strong>
                 </div>
               </div>
 
-              <div class="browser-mock-surface">
-                <div class="mock-address-bar">
-                  <span class="dot-red"></span>
-                  <span class="dot-amber"></span>
-                  <span class="dot-green"></span>
-                  <span class="mock-url">https://portal.example-article.com/invoice-review</span>
-                </div>
-                <div class="mock-page-body">
-                  <div class="mock-qr-card">
-                    <canvas id="hero-qr-canvas" width="112" height="112" aria-label="Hero showcase QR preview"></canvas>
-                    <div>
-                      <div class="mock-qr-caption">Embedded Page QR</div>
-                      <div id="hero-qr-caption-sub" class="mock-qr-sub">Auto-scanned via dual-layer BarcodeDetector + jsQR</div>
-                    </div>
-                  </div>
-
-                  <!-- Compact X-dismissible Shadow HUD preview -->
-                  <div id="hero-hud-card" class="hud-preview-card is-dangerous">
-                    <div class="hud-preview-head">
-                      <span id="hero-hud-badge" class="verdict-pill dangerous">UNSAFE • 92/100</span>
-                      <div class="hud-head-actions">
-                        <button id="hero-hud-open" type="button" class="btn-xs open-btn">Open</button>
-                        <button id="hero-hud-close" type="button" class="hud-close-demo" aria-label="Dismiss alert">
-                          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                            <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                    <div id="hero-hud-title" class="hud-title">Multi-tenant phishing lure detected</div>
-                    <div id="hero-hud-target" class="hud-target">https://devansh1723.github.io/my-phishing-site/</div>
-                    <ul id="hero-hud-reasons" class="hud-reasons">
-                      <li>Multi-tenant page host (`github.io`) serving credential/phish lure</li>
-                      <li>ML v3.0 probability 94% — flagged &amp; logged to feedback loop</li>
-                    </ul>
-                  </div>
-
-                  <div id="hero-hud-silent" class="hud-silent-banner" hidden>
-                    <span><strong>Silent Safe Mode:</strong> Clean QR &amp; links stay completely out of your way. Still logged in popup &rarr; Safe tab.</span>
-                    <button id="hero-hud-open-safe" type="button" class="btn-xs open-btn">Open</button>
-                  </div>
-
-                  <button id="hero-hud-restore" type="button" class="btn-xs ghost" hidden>Restore Compact Alert Preview</button>
-                </div>
+              <!-- Card 4 (Center White Chart Card) -->
+              <div class="arc-card arc-c4" data-parallax-y="-0.06">
+                <div class="arc-chart-title">Intelligence in<br/>Every Scan</div>
+                <svg class="arc-spark" viewBox="0 0 160 64" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45"/>
+                      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.02"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M4 54 C 28 48, 42 36, 62 38 C 82 40, 96 18, 118 22 C 134 25, 146 10, 156 8 L156 62 L4 62 Z" fill="url(#sparkFill)"/>
+                  <path d="M4 54 C 28 48, 42 36, 62 38 C 82 40, 96 18, 118 22 C 134 25, 146 10, 156 8" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
               </div>
+
+              <!-- Card 5 (Center-Right Dark Obsidian Card) -->
+              <div class="arc-card arc-c5 arc-dark-card" data-parallax-y="0.04">
+                <p>Defense <span class="dot-lime-inline"></span> that combines <strong>Lexical</strong>, <strong>Brand</strong>, and <strong>Looping AI</strong>.</p>
+              </div>
+
+              <!-- Card 6 (Sky-Blue Action Card) -->
+              <div class="arc-card arc-c6 arc-blue-card" data-parallax-y="-0.05">
+                <div class="arc-plus-btn">+</div>
+                <strong>Scan QR Photo</strong>
+                <span>Upload any screenshot</span>
+              </div>
+
+              <!-- Card 7 (Far Right Metrics Card) -->
+              <div class="arc-card arc-c7" data-parallax-y="0.06">
+                <div class="arc-mini-kicker">SIGNALS</div>
+                <div class="arc-big-num">25+</div>
+                <p>Multi-tenant &amp; IDN heuristics</p>
+              </div>
+            </div>
+
+            <div class="arc-rating-line">
+              <span>Built for Chrome, Brave, Edge, Arc, Opera &amp; Vivaldi · TabScan ML v3.0</span>
+              <div class="arc-stars" aria-label="5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Dual-Track Velocity-Reactive Scrolling Marquee -->
+    <!-- ================================================================
+         SCROLL-SCRUBBED BROWSER MARQUEE STRIP
+         ================================================================ -->
     <div class="marquee-wrap" aria-hidden="true">
-      <div class="marquee-track">
-        <span class="marquee-item">TabScan v1.4.0</span>
-        <span class="marquee-item">Apple SF Pro &amp; SF Compact</span>
-        <span class="marquee-item">TabScan-ML-v3.0 Hybrid Engine</span>
-        <span class="marquee-item">Multi-Tenant Quishing Catcher</span>
-        <span class="marquee-item">Compact X-Dismissible HUD</span>
-        <span class="marquee-item">One-Click Open Tab Button</span>
-        <span class="marquee-item">Clickable Segregated Vault</span>
-        <span class="marquee-item">Continuous Looping Feedback AI</span>
-        <span class="marquee-item">OS-Level Private DNS Scope</span>
-        <span class="marquee-item">TabScan v1.4.0</span>
-        <span class="marquee-item">Apple SF Pro &amp; SF Compact</span>
-        <span class="marquee-item">TabScan-ML-v3.0 Hybrid Engine</span>
-        <span class="marquee-item">Multi-Tenant Quishing Catcher</span>
-        <span class="marquee-item">Compact X-Dismissible HUD</span>
-        <span class="marquee-item">One-Click Open Tab Button</span>
-      </div>
-      <div class="marquee-track marquee-track-reverse">
-        <span class="marquee-item subtle">Zero Background Telemetry</span>
-        <span class="marquee-item subtle">Dual BarcodeDetector + jsQR</span>
-        <span class="marquee-item subtle">IndexedDB 500 MB Vault</span>
-        <span class="marquee-item subtle">HTTP &amp; Meta-Refresh Unshortener</span>
-        <span class="marquee-item subtle">UPI Collect &amp; Wi-Fi Audit</span>
-        <span class="marquee-item subtle">Brand Spoof Entropy Classifier</span>
-        <span class="marquee-item subtle">Shadow DOM Style Isolation</span>
-        <span class="marquee-item subtle">ZIP Evidence Export</span>
-        <span class="marquee-item subtle">Zero Background Telemetry</span>
-        <span class="marquee-item subtle">Dual BarcodeDetector + jsQR</span>
-        <span class="marquee-item subtle">IndexedDB 500 MB Vault</span>
-        <span class="marquee-item subtle">HTTP &amp; Meta-Refresh Unshortener</span>
-        <span class="marquee-item subtle">UPI Collect &amp; Wi-Fi Audit</span>
-        <span class="marquee-item subtle">Brand Spoof Entropy Classifier</span>
+      <div id="scroll-marquee-track" class="marquee-track">
+        <span class="marquee-item"><span class="m-icon"></span>Google Chrome</span>
+        <span class="marquee-item"><span class="m-icon"></span>Brave Browser</span>
+        <span class="marquee-item"><span class="m-icon"></span>Microsoft Edge</span>
+        <span class="marquee-item"><span class="m-icon"></span>Arc Browser</span>
+        <span class="marquee-item"><span class="m-icon"></span>Opera &amp; Vivaldi</span>
+        <span class="marquee-item"><span class="m-icon"></span>Kiwi Android</span>
+        <span class="marquee-item"><span class="m-icon"></span>TabScan-ML-v3.0</span>
+        <span class="marquee-item"><span class="m-icon"></span>500 MB Local Vault</span>
+        <span class="marquee-item"><span class="m-icon"></span>Google Chrome</span>
+        <span class="marquee-item"><span class="m-icon"></span>Brave Browser</span>
+        <span class="marquee-item"><span class="m-icon"></span>Microsoft Edge</span>
+        <span class="marquee-item"><span class="m-icon"></span>Arc Browser</span>
+        <span class="marquee-item"><span class="m-icon"></span>Opera &amp; Vivaldi</span>
+        <span class="marquee-item"><span class="m-icon"></span>Kiwi Android</span>
       </div>
     </div>
 
-    <!-- Pinned Parallax Scrollytelling Pipeline -->
+    <!-- ================================================================
+         ABOUT & ASYMMETRIC BENTO GRID (Reference UI Section 2)
+         ================================================================ -->
+    <section id="about" class="section-block editorial-section reveal-section">
+      <div class="page-wrap">
+        <div class="editorial-head">
+          <span class="editorial-kicker">&bull; ABOUT TABSCAN</span>
+          <h2 class="editorial-title">
+            A browser shield dedicated<br />
+            to making every QR
+            <span class="inline-circle-icon sky" data-parallax-rotate="18" data-parallax-scale="0.08" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3L4 6.5V11.5C4 16.5 7.4 20.9 12 22C16.6 20.9 20 16.5 20 11.5V6.5L12 3Z" fill="#FFFFFF"/>
+              </svg>
+            </span>
+            safer<br />
+            <span class="muted-phrase">and
+              <span class="inline-circle-icon lime" data-parallax-rotate="-20" data-parallax-scale="0.08" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <path d="M9 18H15M10 21H14M12 3C8.7 3 6 5.7 6 9C6 11.2 7.2 13.1 9 14.2V16H15V14.2C16.8 13.1 18 11.2 18 9C18 5.7 15.3 3 12 3Z" stroke="#0B1117" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </span>
+              more adaptive
+            </span>
+          </h2>
+        </div>
+
+        <!-- 4-Card Bento Grid matching reference layout -->
+        <div class="bento-grid">
+          <!-- Left Tall Sky Card -->
+          <article class="bento-card bento-sky" data-parallax-y="0.08">
+            <div class="bento-sky-top">
+              <span class="bento-sky-logo">TABSCAN ML</span>
+              <span class="bento-square-badge" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                  <rect x="3" y="10" width="3" height="7" rx="1" fill="#0B1117"/>
+                  <rect x="8.5" y="6" width="3" height="11" rx="1" fill="#0B1117"/>
+                  <rect x="14" y="3" width="3" height="14" rx="1" fill="#0B1117"/>
+                </svg>
+              </span>
+            </div>
+            <div class="bento-sky-visual" aria-hidden="true">
+              <div class="bento-orbit-ring"></div>
+              <div class="bento-shield-core">v3.0</div>
+            </div>
+            <div class="bento-white-inset">
+              <div class="bento-metric-lg">25+</div>
+              <p>On-device lexical, brand-spoof, IDN &amp; multi-tenant QR threat signals.</p>
+            </div>
+          </article>
+
+          <!-- Center Tall Light Card -->
+          <article class="bento-card bento-light" data-parallax-y="-0.06">
+            <div>
+              <div class="bento-sub-label">100% on-device privacy</div>
+              <div class="bento-metric-xl">100%</div>
+            </div>
+            <div class="bento-light-bottom">
+              <div class="avatar-cluster" aria-hidden="true">
+                <span class="av-pill c1">QR</span>
+                <span class="av-pill c2">ML</span>
+                <span class="av-pill c3">AI</span>
+                <span class="av-pill c4">OS</span>
+              </div>
+              <p class="bento-quote">
+                &ldquo;Safe sites log silently in the background, while ChatGPT-style phishing QRs, fake PayPal links, and UPI lures trigger an instant compact alert with a one-click Open button.&rdquo;
+              </p>
+            </div>
+          </article>
+
+          <!-- Right Column Stacked Cards -->
+          <div class="bento-right-stack">
+            <article class="bento-card bento-lime" data-parallax-y="0.10">
+              <div class="bento-sub-label dark">Looping Feedback &amp; Vault</div>
+              <div class="bento-metric-xl">500 MB</div>
+              <p>Local IndexedDB fallback vault + continuous online ML retraining while you surf.</p>
+            </article>
+
+            <article class="bento-card bento-obsidian" data-parallax-y="-0.07">
+              <span class="obsidian-label">Supported Browsers</span>
+              <strong class="obsidian-value">6+</strong>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         MULTI-BROWSER DOWNLOADS SECTION (Direct .ZIP + Browser Guides)
+         ================================================================ -->
+    <section id="downloads" class="section-block downloads-section reveal-section">
+      <div class="page-wrap">
+        <div class="section-head">
+          <span class="glass-tag">Downloads &bull; v1.4.0</span>
+          <h2>Download TabScan for your browser</h2>
+          <p>One clean Manifest V3 package (<code>tabscan-extension-v1.4.0.zip</code>) compatible with every major Chromium desktop &amp; mobile browser—zero telemetry, 100% local.</p>
+        </div>
+
+        <!-- Primary Featured Download Banner -->
+        <div class="download-hero-bar" data-parallax-scale="0.04">
+          <div class="download-hero-info">
+            <div class="download-badge-row">
+              <span class="verdict-pill safe">VERIFIED RELEASE &bull; v1.4.0</span>
+              <span class="source-pill">Manifest V3 &bull; ~365 KB ZIP</span>
+            </div>
+            <h3>TabScan Extension Package (<code>tabscan-extension-v1.4.0.zip</code>)</h3>
+            <p>Includes live Camera QR Scanner, <code>TabScan-ML-v3.0</code>, Continuous Looping Feedback Learner, Apple SF Pro &amp; SF Compact UI, and 500 MB Local Vault.</p>
+          </div>
+          <div class="download-hero-actions">
+            <a id="primary-zip-download" class="btn-lime-cta lg" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">
+              <span>Download Extension .ZIP</span>
+              <span class="lime-arrow-circle" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 3V11M8 11L4.5 7.5M8 11L11.5 7.5M3 13.5H13" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </a>
+            <a class="btn-pill ghost lg" href="https://github.com/k-anupam-sharma/TabScan/releases/tag/v1.4.0" target="_blank" rel="noopener noreferrer">GitHub Release v1.4.0</a>
+          </div>
+        </div>
+
+        <!-- Multi-Browser Grid -->
+        <div class="browser-download-grid">
+          <article class="browser-dl-card tilt-card" data-parallax-y="0.06">
+            <div class="browser-dl-head">
+              <span class="browser-icon chrome">C</span>
+              <div>
+                <h4>Google Chrome</h4>
+                <span>Windows &bull; macOS &bull; Linux</span>
+              </div>
+            </div>
+            <p>Extract the ZIP, open <code>chrome://extensions</code>, enable <strong>Developer mode</strong>, and click <strong>Load unpacked</strong>.</p>
+            <div class="browser-dl-actions">
+              <a class="btn-xs open-btn" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">Download .ZIP</a>
+              <button type="button" class="btn-xs ghost copy-browser-url" data-copy-url="chrome://extensions">Copy chrome://extensions</button>
+            </div>
+          </article>
+
+          <article class="browser-dl-card tilt-card" data-parallax-y="-0.05">
+            <div class="browser-dl-head">
+              <span class="browser-icon brave">B</span>
+              <div>
+                <h4>Brave Browser</h4>
+                <span>Desktop Privacy Shield</span>
+              </div>
+            </div>
+            <p>Extract the ZIP, open <code>brave://extensions</code>, toggle <strong>Developer mode</strong> ON, and load the extracted folder.</p>
+            <div class="browser-dl-actions">
+              <a class="btn-xs open-btn" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">Download .ZIP</a>
+              <button type="button" class="btn-xs ghost copy-browser-url" data-copy-url="brave://extensions">Copy brave://extensions</button>
+            </div>
+          </article>
+
+          <article class="browser-dl-card tilt-card" data-parallax-y="0.06">
+            <div class="browser-dl-head">
+              <span class="browser-icon edge">E</span>
+              <div>
+                <h4>Microsoft Edge</h4>
+                <span>Windows 10/11 &amp; macOS</span>
+              </div>
+            </div>
+            <p>Extract the ZIP, navigate to <code>edge://extensions</code>, enable <strong>Developer mode</strong>, and choose <strong>Load unpacked</strong>.</p>
+            <div class="browser-dl-actions">
+              <a class="btn-xs open-btn" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">Download .ZIP</a>
+              <button type="button" class="btn-xs ghost copy-browser-url" data-copy-url="edge://extensions">Copy edge://extensions</button>
+            </div>
+          </article>
+
+          <article class="browser-dl-card tilt-card" data-parallax-y="-0.05">
+            <div class="browser-dl-head">
+              <span class="browser-icon arc">A</span>
+              <div>
+                <h4>Arc Browser</h4>
+                <span>macOS &amp; Windows</span>
+              </div>
+            </div>
+            <p>Open <code>arc://extensions</code>, switch on <strong>Developer mode</strong> in the top-right, and load the extracted TabScan folder.</p>
+            <div class="browser-dl-actions">
+              <a class="btn-xs open-btn" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">Download .ZIP</a>
+              <button type="button" class="btn-xs ghost copy-browser-url" data-copy-url="arc://extensions">Copy arc://extensions</button>
+            </div>
+          </article>
+
+          <article class="browser-dl-card tilt-card" data-parallax-y="0.06">
+            <div class="browser-dl-head">
+              <span class="browser-icon opera">O</span>
+              <div>
+                <h4>Opera &amp; Vivaldi</h4>
+                <span>Chromium Engine</span>
+              </div>
+            </div>
+            <p>Open <code>opera://extensions</code> or <code>vivaldi://extensions</code>, enable <strong>Developer mode</strong>, and select the unzipped folder.</p>
+            <div class="browser-dl-actions">
+              <a class="btn-xs open-btn" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">Download .ZIP</a>
+              <button type="button" class="btn-xs ghost copy-browser-url" data-copy-url="opera://extensions">Copy opera://extensions</button>
+            </div>
+          </article>
+
+          <article class="browser-dl-card tilt-card" data-parallax-y="-0.05">
+            <div class="browser-dl-head">
+              <span class="browser-icon android">K</span>
+              <div>
+                <h4>Android (Kiwi / Lemur)</h4>
+                <span>Mobile Extension Support</span>
+              </div>
+            </div>
+            <p>In Kiwi or Lemur Browser on Android, open <code>chrome://extensions</code>, enable <strong>Developer mode</strong>, and tap <strong>+(from .zip/.crx)</strong> directly.</p>
+            <div class="browser-dl-actions">
+              <a class="btn-xs open-btn" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">Download .ZIP</a>
+              <a class="btn-xs ghost" href="#future-scope">OS Private DNS Scope</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         INTERACTIVE HUD + STICKY SCROLLYTELLING PIPELINE
+         ================================================================ -->
     <section id="how-it-works" class="section-block reveal-section">
       <div class="page-wrap">
-        <div class="section-head" data-parallax-y="-0.03">
+        <div class="section-head">
           <span class="glass-tag">End-to-End Architecture</span>
-          <h2>How TabScan keeps every tab safe in real time</h2>
-          <p>Scroll through the four-stage defense pipeline — from automatic page &amp; QR ingestion to online feedback retraining.</p>
+          <h2>How TabScan protects every page &amp; QR in real time</h2>
+          <p>Scroll through the four-stage defense pipeline and test the compact X-dismissible page HUD preview side-by-side.</p>
+        </div>
+
+        <!-- Interactive Page HUD Showcase -->
+        <div id="hero-showcase" class="hero-showcase showcase-wide" data-parallax-scale="0.04">
+          <div class="glass-shell showcase-frame tilt-card">
+            <div class="showcase-top-bar">
+              <span class="showcase-label">Interactive Page HUD Preview</span>
+              <div class="showcase-tabs" role="tablist" aria-label="HUD preview scenarios">
+                <button id="showcase-tab-unsafe" type="button" class="chip-tab active is-active" data-hud-mode="unsafe">Unsafe QR</button>
+                <button id="showcase-tab-safe" type="button" class="chip-tab" data-hud-mode="safe">Safe QR (Silent)</button>
+                <button id="showcase-tab-spoof" type="button" class="chip-tab" data-hud-mode="spoof">Brand Spoof Link</button>
+              </div>
+            </div>
+
+            <div class="browser-mock-surface">
+              <div class="mock-address-bar">
+                <span class="dot-red"></span>
+                <span class="dot-amber"></span>
+                <span class="dot-green"></span>
+                <span class="mock-url">https://portal.example-article.com/invoice-review</span>
+              </div>
+              <div class="mock-page-body">
+                <div class="mock-qr-card">
+                  <canvas id="hero-qr-canvas" width="112" height="112" aria-label="Hero showcase QR preview"></canvas>
+                  <div>
+                    <div class="mock-qr-caption">Embedded Page QR</div>
+                    <div id="hero-qr-caption-sub" class="mock-qr-sub">Auto-scanned via dual-layer BarcodeDetector + jsQR</div>
+                  </div>
+                </div>
+
+                <div id="hero-hud-card" class="hud-preview-card is-dangerous">
+                  <div class="hud-preview-head">
+                    <span id="hero-hud-badge" class="verdict-pill dangerous">UNSAFE &bull; 92/100</span>
+                    <div class="hud-head-actions">
+                      <button id="hero-hud-open" type="button" class="btn-xs open-btn">Open</button>
+                      <button id="hero-hud-close" type="button" class="hud-close-demo" aria-label="Dismiss alert">
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div id="hero-hud-title" class="hud-title">Multi-tenant phishing lure detected</div>
+                  <div id="hero-hud-target" class="hud-target">https://devansh1723.github.io/my-phishing-site/</div>
+                  <ul id="hero-hud-reasons" class="hud-reasons">
+                    <li>Multi-tenant page host (<code>github.io</code>) serving credential/phish lure</li>
+                    <li>ML v3.0 probability 94% — flagged &amp; logged to feedback loop</li>
+                  </ul>
+                </div>
+
+                <div id="hero-hud-silent" class="hud-silent-banner" hidden>
+                  <span><strong>Silent Safe Mode:</strong> Clean QR &amp; links stay completely out of your way. Still logged in popup &rarr; Safe tab.</span>
+                  <button id="hero-hud-open-safe" type="button" class="btn-xs open-btn">Open</button>
+                </div>
+
+                <button id="hero-hud-restore" type="button" class="btn-xs ghost" hidden>Restore Compact Alert Preview</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="pin-timeline">
@@ -227,9 +490,6 @@
             <div class="pin-sticky-label">Live Execution Pipeline</div>
             <h3>4 Stages in &lt; 25 ms</h3>
             <p class="pin-sticky-sub">Every image, canvas, SVG QR, and hyperlink passes through deterministic unshortening, TabScan-ML-v3.0 scoring, and incremental feedback learning.</p>
-            <div class="pipeline-progress-track" aria-hidden="true">
-              <div id="pipeline-progress-fill" class="pipeline-progress-fill"></div>
-            </div>
             <div class="pipeline-steps-rail">
               <a href="#step-01" class="pipeline-pill is-active" data-step="0">
                 <span class="step-num">01</span>
@@ -251,62 +511,46 @@
           </div>
 
           <div class="pipeline-cards-col">
-            <article id="step-01" class="glass-shell step-card tilt-card card-mint" data-step-card="0" data-parallax-y="0.05" data-parallax-scale="0.035">
-              <div class="step-kicker">STEP 01 • ZERO-CLICK DISCOVERY</div>
+            <article id="step-01" class="glass-shell step-card tilt-card card-mint" data-step-card="0" data-parallax-y="0.05">
+              <div class="step-kicker">STEP 01 &bull; ZERO-CLICK DISCOVERY</div>
               <h3>Scans multiple QRs seamlessly without stalling</h3>
-              <p>TabScan prioritizes QR images in viewport, deduplicates via WeakMap &amp; source tracking, and falls back from native <code>BarcodeDetector</code> to padded + unpadded <code>jsQR</code> decoding — so scanning one QR never blocks the next QR or SPA route change.</p>
+              <p>TabScan prioritizes QR images in viewport, deduplicates via WeakMap &amp; source tracking, and falls back from native <code>BarcodeDetector</code> to padded + unpadded <code>jsQR</code> decoding—so scanning one QR never blocks the next QR or SPA route change.</p>
             </article>
 
-            <article id="step-02" class="glass-shell step-card tilt-card card-sky" data-step-card="1" data-parallax-y="-0.045" data-parallax-scale="0.035">
-              <div class="step-kicker">STEP 02 • TABSCAN-ML-V3.0 + UNSHORTENER</div>
+            <article id="step-02" class="glass-shell step-card tilt-card card-sky" data-step-card="1" data-parallax-y="-0.04">
+              <div class="step-kicker">STEP 02 &bull; TABSCAN-ML-V3.0 + UNSHORTENER</div>
               <h3>Unmasks multi-tenant lures &amp; ChatGPT-style phishing QRs</h3>
-              <p>Separates root trust (<code>github.com</code> vs user-hosted <code>github.io</code>/<code>netlify.app</code>/<code>vercel.app</code>), extracts concatenated brand impersonations (e.g. <code>paypa1-login</code>), checks LAN IPs, follows HTTP/HTML meta redirects, and scores 24 structural features.</p>
+              <p>Separates root trust (<code>github.com</code> vs user-hosted <code>github.io</code>/<code>netlify.app</code>/<code>vercel.app</code>), extracts concatenated brand impersonations (e.g. <code>paypa1-login</code>), checks LAN IPs, follows HTTP/HTML meta redirects, and scores 25+ structural features.</p>
             </article>
 
-            <article id="step-03" class="glass-shell step-card tilt-card card-lavender" data-step-card="2" data-parallax-y="0.05" data-parallax-scale="0.035">
-              <div class="step-kicker">STEP 03 • COMPACT HUD &amp; ONE-CLICK OPEN</div>
+            <article id="step-03" class="glass-shell step-card tilt-card card-lavender" data-step-card="2" data-parallax-y="0.05">
+              <div class="step-kicker">STEP 03 &bull; COMPACT HUD &amp; ONE-CLICK OPEN</div>
               <h3>Compact X-dismissible alerts + instant Open button</h3>
               <p>Dangerous alerts render inside a compact Shadow DOM card capped to viewport height with a sticky header, SVG <strong>X</strong> dismiss button, and an <strong>Open</strong> action button on every popup card, live scanner verdict, and HUD alert.</p>
             </article>
 
-            <article id="step-04" class="glass-shell step-card tilt-card card-periwinkle" data-step-card="3" data-parallax-y="-0.045" data-parallax-scale="0.035">
-              <div class="step-kicker">STEP 04 • CONTINUOUS LOOPING FEEDBACK</div>
+            <article id="step-04" class="glass-shell step-card tilt-card card-periwinkle" data-step-card="3" data-parallax-y="-0.04">
+              <div class="step-kicker">STEP 04 &bull; CONTINUOUS LOOPING FEEDBACK</div>
               <h3>Automatically learns from every page you surf</h3>
-              <p>Passive page surfing feeds <code>BATCH_OBSERVE_LINKS</code> into an online logistic regression model (`TabScan-ML-v3.0`), persisting learned token weights, recurring threat patterns, and human corrections inside a 500 MB IndexedDB vault.</p>
+              <p>Passive page surfing feeds <code>BATCH_OBSERVE_LINKS</code> into an online logistic regression model (<code>TabScan-ML-v3.0</code>), persisting learned token weights, recurring threat patterns, and human corrections inside a 500 MB IndexedDB vault.</p>
             </article>
-          </div>
-        </div>
-
-        <div class="grid-3 pillars-grid">
-          <div class="glass-shell pillar-card tilt-card card-mint" data-parallax-y="0.06" data-parallax-x="-0.02" data-parallax-rotate="-0.01">
-            <span class="icon-tile">01</span>
-            <h4>Quiet Until Dangerous</h4>
-            <p>Safe links and clean QRs are silently verified and categorized without blocking what you are reading.</p>
-          </div>
-          <div class="glass-shell pillar-card tilt-card card-sky" data-parallax-y="-0.05" data-parallax-scale="0.03">
-            <span class="icon-tile">02</span>
-            <h4>Clickable Segregated Vault</h4>
-            <p>Tap <strong>Logged</strong>, <strong>Safe</strong>, <strong>Suspicious</strong>, or <strong>Unsafe</strong> right inside the extension popup to filter QRs and links immediately.</p>
-          </div>
-          <div class="glass-shell pillar-card tilt-card card-aqua" data-parallax-y="0.06" data-parallax-x="0.02" data-parallax-rotate="0.01">
-            <span class="icon-tile">03</span>
-            <h4>Local-First Privacy</h4>
-            <p>URL unshortening, ML scoring, pattern clustering, and `.ZIP` evidence snapshots stay directly on your device.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Live Interactive Safety Sandbox -->
+    <!-- ================================================================
+         LIVE INTERACTIVE SAFETY SANDBOX
+         ================================================================ -->
     <section id="sandbox" class="section-block reveal-section">
       <div class="page-wrap">
-        <div class="section-head" data-parallax-y="-0.03">
+        <div class="section-head">
           <span class="glass-tag">Live Browser Engine</span>
           <h2>Interactive TabScan-ML-v3.0 Safety &amp; Loop Sandbox</h2>
-          <p>Powered by the exact same <code>engine.js</code> and QR generator used inside the Chrome extension. Test ChatGPT-generated phishing QRs, disguised links, or retrain the live ML loop below.</p>
+          <p>Powered by the exact same <code>engine.js</code> and QR generator used inside the extension. Test ChatGPT-generated phishing QRs, disguised links, or retrain the live ML loop below.</p>
         </div>
 
-        <div class="glass-shell sandbox-shell" data-parallax-scrub="scale">
+        <div class="glass-shell sandbox-shell" data-parallax-scale="0.05">
           <div class="sandbox-toolbar">
             <div class="mode-switch">
               <button id="sandbox-mode-qr" type="button" class="chip-tab active is-active">QR Code Mode</button>
@@ -323,8 +567,7 @@
           </div>
 
           <div class="sandbox-grid">
-            <!-- Input & Live QR Generator -->
-            <div class="glass-inner-frame sandbox-input-pane" data-parallax-y="0.04" data-parallax-x="-0.015">
+            <div class="glass-inner-frame sandbox-input-pane">
               <div id="sandbox-qr-preview-wrap" class="sandbox-qr-box">
                 <canvas id="sandbox-qr-canvas" width="156" height="156" aria-label="Generated QR code for sandbox payload"></canvas>
                 <div class="sandbox-qr-meta">
@@ -350,8 +593,7 @@
               </div>
             </div>
 
-            <!-- Output, ML Breakdown, Loop Feedback & AI Summary -->
-            <div class="glass-inner-frame sandbox-output-pane" data-parallax-y="-0.045" data-parallax-x="0.015">
+            <div class="glass-inner-frame sandbox-output-pane">
               <div class="verdict-header-row">
                 <span id="sandbox-verdict-badge" class="verdict-pill dangerous">UNSAFE</span>
                 <div class="verdict-score-group">
@@ -372,7 +614,7 @@
                 <div class="meter-track">
                   <div id="sandbox-risk-meter" class="meter-fill dangerous" style="width: 92%"></div>
                 </div>
-                <div class="ml-meter-sub">Confidence: <span id="sandbox-ml-conf">High</span> • Domain Match: <span id="sandbox-domain-match">Untrusted / Multi-Tenant</span></div>
+                <div class="ml-meter-sub">Confidence: <span id="sandbox-ml-conf">High</span> &bull; Domain Match: <span id="sandbox-domain-match">Untrusted / Multi-Tenant</span></div>
               </div>
 
               <div>
@@ -406,18 +648,20 @@
       </div>
     </section>
 
-    <!-- Live Camera & Upload QR Scanner -->
+    <!-- ================================================================
+         LIVE CAMERA & UPLOAD QR SCANNER
+         ================================================================ -->
     <section id="camera-scanner" class="section-block reveal-section">
       <div class="page-wrap">
-        <div class="section-head" data-parallax-y="-0.03">
+        <div class="section-head">
           <span class="glass-tag">Real-World Physical QR Defense</span>
           <h2>Live Camera &amp; Photo QR Scanner</h2>
-          <p>Point your webcam at any printed poster, parking meter, or ChatGPT screenshot — or upload a QR image file to decode and analyze it locally.</p>
+          <p>Point your webcam at any printed poster, parking meter, or screenshot—or upload a QR image file to decode and analyze it locally.</p>
         </div>
 
-        <div class="glass-shell cam-shell" data-parallax-scrub="scale">
+        <div class="glass-shell cam-shell" data-parallax-scale="0.05">
           <div class="cam-grid">
-            <div class="cam-viewport-col" data-parallax-y="0.045">
+            <div class="cam-viewport-col">
               <div class="cam-box">
                 <video id="cam-video" playsinline muted></video>
                 <canvas id="cam-canvas" hidden></canvas>
@@ -441,7 +685,7 @@
               </div>
             </div>
 
-            <div class="cam-results-col" data-parallax-y="-0.045">
+            <div class="cam-results-col">
               <div id="cam-verdict-card" class="glass-inner-frame cam-verdict-card">
                 <div class="verdict-header-row">
                   <span id="cam-verdict-badge" class="verdict-pill safe">WAITING</span>
@@ -465,63 +709,16 @@
       </div>
     </section>
 
-    <!-- Under the Hood Parallax Grid -->
-    <section id="tech-stack" class="section-block reveal-section">
-      <div class="page-wrap">
-        <div class="section-head" data-parallax-y="-0.03">
-          <span class="glass-tag">Under The Hood</span>
-          <h2>Six defensive layers built into TabScan v1.4.0</h2>
-          <p>Engineered to feel effortless on Apple San Francisco typography while inspecting every hidden URL and QR pixel.</p>
-        </div>
-
-        <div class="grid-3 tech-grid">
-          <article class="glass-shell tech-card tilt-card card-mint" data-parallax-y="0.065" data-parallax-x="-0.02" data-parallax-rotate="-0.012">
-            <span class="card-kicker">LAYER 01</span>
-            <h3>Extension Core MV3 v1.4.0</h3>
-            <p>Zero background bloat service worker with automatic legacy storage migration, strict <code>runtime.lastError</code> guards, and tab-aware batch triage.</p>
-          </article>
-
-          <article class="glass-shell tech-card tilt-card card-sky" data-parallax-y="-0.055" data-parallax-scale="0.035">
-            <span class="card-kicker">LAYER 02</span>
-            <h3>Dual-Layer QR + Unpadded Fallback</h3>
-            <p>Combines Chromium <code>BarcodeDetector</code> with padded &amp; tight-crop <code>jsQR</code> sweeps so dense screenshots and dark-mode QRs decode cleanly.</p>
-          </article>
-
-          <article class="glass-shell tech-card tilt-card card-lavender" data-parallax-y="0.065" data-parallax-x="0.02" data-parallax-rotate="0.012">
-            <span class="card-kicker">LAYER 03</span>
-            <h3>TabScan-ML-v3.0 Classifier</h3>
-            <p>Detects multi-tenant lures (<code>github.io</code>, <code>vercel.app</code>, <code>pages.dev</code>), concatenated brand spoofs, LAN IP traps, and obfuscated redirects.</p>
-          </article>
-
-          <article class="glass-shell tech-card tilt-card card-periwinkle" data-parallax-y="-0.055" data-parallax-x="-0.02" data-parallax-rotate="0.01">
-            <span class="card-kicker">LAYER 04</span>
-            <h3>Continuous Looping Feedback ML</h3>
-            <p>Every navigated link and confirmed scam updates online logistic regression feature weights in real time via <code>BATCH_OBSERVE_LINKS</code>.</p>
-          </article>
-
-          <article class="glass-shell tech-card tilt-card card-peach" data-parallax-y="0.065" data-parallax-scale="0.035">
-            <span class="card-kicker">LAYER 05</span>
-            <h3>Compact X-Dismissible HUD + Open</h3>
-            <p>Shadow DOM isolation prevents CSS leaks, caps popup height cleanly to viewport, adds a crisp <code>X</code> close icon, and provides instant <code>Open</code> controls.</p>
-          </article>
-
-          <article class="glass-shell tech-card tilt-card card-aqua" data-parallax-y="-0.055" data-parallax-x="0.02" data-parallax-rotate="-0.01">
-            <span class="card-kicker">LAYER 06</span>
-            <h3>Local Vault &amp; 500 MB Fallback</h3>
-            <p>Mirrors up to 1,500 histories and threat signatures into local IndexedDB automatically if extension storage nears quota, with full ZIP export.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Toolbar History, Clickable Segregated Stats & Local Vault -->
+    <!-- ================================================================
+         INTERACTIVE POPUP REPLICA (Clickable Segregated Stats + Open)
+         ================================================================ -->
     <section id="history" class="section-block reveal-section">
       <div class="page-wrap">
         <div class="vault-showcase-grid">
-          <div class="vault-copy-col" data-parallax-y="0.065" data-parallax-x="-0.02">
+          <div class="vault-copy-col" data-parallax-y="0.06">
             <span class="glass-tag">Interactive Popup Replica</span>
             <h2>Clickable segregated verdicts, Open buttons &amp; ML telemetry</h2>
-            <p>Click <strong>Logged</strong>, <strong>Safe</strong>, <strong>Suspicious</strong>, or <strong>Unsafe</strong> directly in the popup header on the right to filter segregated QRs and links — or switch tabs to inspect the live ML loop and export a diagnostic ZIP archive.</p>
+            <p>Click <strong>Logged</strong>, <strong>Safe</strong>, <strong>Suspicious</strong>, or <strong>Unsafe</strong> directly in the popup header on the right to filter segregated QRs and links—or switch tabs to inspect the live ML loop and export a diagnostic ZIP archive.</p>
 
             <div class="feature-bullets">
               <div class="bullet-item">
@@ -539,7 +736,7 @@
             </div>
           </div>
 
-          <div class="vault-replica-col" data-parallax-y="-0.075" data-parallax-x="0.02" data-parallax-scrub="scale">
+          <div class="vault-replica-col" data-parallax-y="-0.07">
             <div class="glass-shell popup-replica tilt-card">
               <div class="rep-header">
                 <div class="rep-brand">
@@ -550,7 +747,6 @@
                 <span class="rep-ml-badge">ML-v3.0 Active</span>
               </div>
 
-              <!-- Clickable Segregated Stat Tiles -->
               <div class="rep-stats" role="group" aria-label="Filter scans by verdict">
                 <button id="rep-stat-all" type="button" class="rep-stat-btn active is-selected" data-verdict-filter="all">
                   <strong id="rep-count-all">4</strong>
@@ -592,65 +788,78 @@
       </div>
     </section>
 
-    <!-- Future Scope: OS-Level Private DNS & Android Protection -->
+    <!-- ================================================================
+         FUTURE SCOPE: OS-LEVEL PRIVATE DNS & ANDROID PROTECTION
+         ================================================================ -->
     <section id="future-scope" class="section-block reveal-section">
       <div class="page-wrap">
-        <div class="section-head" data-parallax-y="-0.03">
-          <span class="glass-tag">Future Scope • Beyond The Browser</span>
+        <div class="section-head">
+          <span class="glass-tag">Future Scope &bull; Beyond The Browser</span>
           <h2>OS-Level Android &amp; Custom Private DNS Shield</h2>
-          <p>Most smartphone users will not install a heavy security app. TabScan's roadmap moves protection down to the network &amp; OS DNS layer so Android, iOS, and every installed app are shielded automatically.</p>
+          <p>Most smartphone users prefer not to install standalone security apps. TabScan's roadmap moves protection down to the network &amp; OS DNS layer so Android, iOS, and every installed app are shielded automatically.</p>
         </div>
 
         <div class="grid-3 future-grid">
-          <article class="glass-shell tech-card tilt-card card-sky" data-parallax-y="0.065" data-parallax-x="-0.03" data-parallax-rotate="-0.015">
-            <span class="card-kicker">ROADMAP 01 • ZERO-APP ANDROID DEFENSE</span>
+          <article class="glass-shell tech-card tilt-card card-sky" data-parallax-y="0.06">
+            <span class="card-kicker">ROADMAP 01 &bull; ZERO-APP ANDROID DEFENSE</span>
             <h3>Custom Private DNS (DoT :853 / DoH :443)</h3>
-            <p>Point Android's native <em>Settings &rarr; Private DNS</em> to a TabScan resolver endpoint. Every malicious domain scanned by WhatsApp, SMS, UPI, or camera apps resolves cleanly to a block page or <code>NXDOMAIN</code> with zero APK required.</p>
+            <p>Point Android's native <em>Settings &rarr; Private DNS</em> to a TabScan resolver endpoint. Malicious domains opened by WhatsApp, SMS, Gmail, or camera apps are blocked before connecting with zero APK install.</p>
           </article>
 
-          <article class="glass-shell tech-card tilt-card card-mint" data-parallax-y="-0.055" data-parallax-scale="0.04">
-            <span class="card-kicker">ROADMAP 02 • MOBILE PWA COMPANION</span>
+          <article class="glass-shell tech-card tilt-card card-mint" data-parallax-y="-0.05">
+            <span class="card-kicker">ROADMAP 02 &bull; MOBILE PWA COMPANION</span>
             <h3>Instant Mobile QR &amp; Share-Sheet Triage</h3>
-            <p>Lightweight Progressive Web App paired with the Private DNS reputation loop lets phone cameras verify payment QRs, Wi-Fi payloads, and shortened links before any native browser opens them.</p>
+            <p>A lightweight Progressive Web App paired with Private DNS lets phone cameras verify payment QRs (<code>upi://</code>), <code>WIFI:</code> payloads, and shortened links before opening them.</p>
           </article>
 
-          <article class="glass-shell tech-card tilt-card card-lavender" data-parallax-y="0.065" data-parallax-x="0.03" data-parallax-rotate="0.015">
-            <span class="card-kicker">ROADMAP 03 • FEDERATED THREAT WEIGHTS</span>
-            <h3>DNS Sinkhole + ML Loop Synergy</h3>
-            <p>Browser extension detections train <code>TabScan-ML-v3.0</code> pattern weights in real time, feeding privacy-preserving anonymized domain risk verdicts down to home routers and Private DNS resolvers.</p>
+          <article class="glass-shell tech-card tilt-card card-lavender" data-parallax-y="0.06">
+            <span class="card-kicker">ROADMAP 03 &bull; SHARED ML BRAIN</span>
+            <h3>Extension + Private DNS Loop Synergy</h3>
+            <p>Browser extension detections train <code>TabScan-ML-v3.0</code> pattern weights in real time, syncing anonymized threat verdicts down to Private DNS resolvers and home routers.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Final CTA Banner -->
+    <!-- ================================================================
+         FINAL SKY-BLUE + ACID-LIME CTA BANNER
+         ================================================================ -->
     <section class="section-block reveal-section">
-      <div class="page-wrap">
-        <div class="glass-shell cta-banner tilt-card" data-parallax-scrub="lift" data-parallax-y="-0.045" data-parallax-scale="0.035">
-          <div>
-            <span class="glass-tag">Ready to Browse Safely?</span>
-            <h2>Get TabScan v1.4.0 for Chrome, Edge, Brave &amp; Arc</h2>
-            <p>Open-source Manifest V3 extension with zero telemetry, Apple San Francisco UI, and real-time QR &amp; link ML protection.</p>
+      <div class="page-wrap-wide">
+        <div class="sky-cta-banner" data-parallax-scale="0.04">
+          <div class="sky-cta-clouds" data-parallax-y="0.16" aria-hidden="true"></div>
+          <div class="sky-cta-content">
+            <span class="sky-cta-pill">READY TO PROTECT YOUR BROWSER?</span>
+            <h2>Download TabScan v1.4.0 for Chrome, Brave, Edge, Arc, Opera &amp; Vivaldi</h2>
+            <p>Free open-source Manifest V3 extension with zero telemetry, Apple San Francisco UI, and real-time QR &amp; link ML protection.</p>
           </div>
-          <div class="cta-banner-actions">
-            <button id="open-install-modal-cta" type="button" class="btn-pill solid lg">Install Extension Now</button>
-            <a href="https://github.com/k-anupam-sharma/TabScan" target="_blank" rel="noopener noreferrer" class="btn-pill ghost lg">View GitHub Repo</a>
+          <div class="sky-cta-actions">
+            <a class="btn-lime-cta lg" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">
+              <span>Download .ZIP</span>
+              <span class="lime-arrow-circle" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 3V11M8 11L4.5 7.5M8 11L11.5 7.5M3 13.5H13" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </a>
+            <button id="open-install-modal-cta" type="button" class="btn-sky-ghost">INSTALL GUIDE</button>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer" data-parallax-y="-0.025">
-    <div class="page-wrap footer-inner" data-parallax-y="0.018">
+  <footer class="site-footer">
+    <div class="page-wrap footer-inner">
       <div class="footer-brand">
-        <strong>TabScan v1.4.0</strong> • Built with Apple SF Pro &amp; SF Compact UI + TabScan-ML-v3.0
+        <strong>TabScan v1.4.0</strong> &bull; Built with Apple SF Pro &amp; SF Compact UI + TabScan-ML-v3.0
       </div>
       <div class="footer-links">
+        <a href="#about">About</a>
+        <a href="#downloads">Downloads</a>
         <a href="#how-it-works">Pipeline</a>
         <a href="#sandbox">Sandbox</a>
         <a href="#camera-scanner">Camera QR</a>
-        <a href="#history">Popup Vault</a>
         <a href="#future-scope">Private DNS</a>
         <a href="https://github.com/k-anupam-sharma/TabScan" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
@@ -662,7 +871,7 @@
     <div class="glass-shell modal-card">
       <div class="modal-header">
         <div>
-          <span class="glass-tag">Manifest V3 • v1.4.0</span>
+          <span class="glass-tag">Manifest V3 &bull; v1.4.0</span>
           <h3 id="install-modal-title">Install TabScan in 60 Seconds</h3>
         </div>
         <button id="close-install-modal" type="button" class="hud-close-demo" aria-label="Close install dialog">
@@ -680,7 +889,7 @@
       </div>
 
       <ol class="install-steps-list">
-        <li>Download the unpacked TabScan package from GitHub and extract the folder.</li>
+        <li>Download and extract <code>tabscan-extension-v1.4.0.zip</code> to a permanent folder.</li>
         <li>
           Open <code id="browser-ext-url">chrome://extensions</code> in your browser
           <button id="copy-ext-url-btn" type="button" class="btn-xs ghost">Copy URL</button>
@@ -689,8 +898,15 @@
       </ol>
 
       <div class="modal-footer-actions">
-        <a class="btn-pill solid" href="https://github.com/k-anupam-sharma/TabScan/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer">Download TabScan ZIP (GitHub)</a>
-        <a class="btn-pill ghost" href="https://github.com/k-anupam-sharma/TabScan" target="_blank" rel="noopener noreferrer">Open Repository</a>
+        <a class="btn-lime-cta" href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">
+          <span>Download TabScan .ZIP</span>
+          <span class="lime-arrow-circle" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+              <path d="M8 3V11M8 11L4.5 7.5M8 11L11.5 7.5M3 13.5H13" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </a>
+        <a class="btn-pill ghost" href="https://github.com/k-anupam-sharma/TabScan/releases/tag/v1.4.0" target="_blank" rel="noopener noreferrer">GitHub Release</a>
       </div>
     </div>
   </div>
