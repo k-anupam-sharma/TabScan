@@ -6,7 +6,7 @@ const LINKED_NVIDIA_MODELS = new Set([
   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
   "qwen/qwen4-35b-a3b",
 ]);
-const DEFAULT_BACKEND_URL = "";
+const DEFAULT_BACKEND_URL = "https://tabscan-psi.vercel.app";
 
 const DEFAULT_SETTINGS = {
   enabled: true,

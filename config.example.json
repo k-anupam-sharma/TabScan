@@ -1,4 +1,5 @@
 {
   "nvidiaApiKey": "",
-  "nvidiaModel": "nvidia/nemotron-3.5-lightning-30b-a3b"
+  "nvidiaModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "backendUrl": "https://tabscan-psi.vercel.app"
 }
