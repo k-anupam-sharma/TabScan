@@ -17,7 +17,7 @@ const DEFAULT_SETTINGS = {
   allowlistDomains: [],
   enableNvidiaSummary: true,
   nvidiaApiKey: "",
-  nvidiaModel: "nvidia/nemotron-3.5-bolt-e4b",
+  nvidiaModel: "nvidia/nemotron-3.5-lightning-30b-a3b",
 };
 
 const DANGEROUS_SCHEMES = [
@@ -2248,6 +2248,20 @@ class FloatingHud {
     const old = document.getElementById(HUD_HOST_ID);
     if (old) old.remove();
 
+    if (typeof chrome !== "undefined" && chrome.runtime?.getURL && !document.getElementById("tabscan-ext-fonts")) {
+      const fStyle = document.createElement("style");
+      fStyle.id = "tabscan-ext-fonts";
+      fStyle.textContent = `
+        @font-face { font-family: "Albert Sans"; font-style: normal; font-weight: 500 800; font-display: swap; src: url("${chrome.runtime.getURL("fonts/albert-sans-1.woff2")}") format("woff2"); }
+        @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 400; font-display: swap; src: url("${chrome.runtime.getURL("fonts/be-vietnam-pro-2.woff2")}") format("woff2"); }
+        @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 500; font-display: swap; src: url("${chrome.runtime.getURL("fonts/be-vietnam-pro-3.woff2")}") format("woff2"); }
+        @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 600; font-display: swap; src: url("${chrome.runtime.getURL("fonts/be-vietnam-pro-4.woff2")}") format("woff2"); }
+        @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 700; font-display: swap; src: url("${chrome.runtime.getURL("fonts/be-vietnam-pro-5.woff2")}") format("woff2"); }
+        @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("${chrome.runtime.getURL("fonts/jetbrains-mono-6.woff2")}") format("woff2"); }
+      `;
+      (document.head || document.documentElement).appendChild(fStyle);
+    }
+
     const host = document.createElement("div");
     host.id = HUD_HOST_ID;
     host.style.cssText = [
@@ -2256,19 +2270,16 @@ class FloatingHud {
       "right:14px",
       "z-index:2147483647",
       "pointer-events:none",
-      "font-family:'SF Pro Text','SF Pro',-apple-system,BlinkMacSystemFont,ui-sans-serif,'Segoe UI',sans-serif",
+      "font-family:'Be Vietnam Pro','Albert Sans',-apple-system,BlinkMacSystemFont,ui-sans-serif,'Segoe UI',sans-serif",
     ].join(";");
 
     const shadow = host.attachShadow({ mode: "open" });
     shadow.innerHTML = `
       <style>
         :host {
-          --sf-display: "SF Pro Display", "SF Pro", -apple-system, BlinkMacSystemFont, ui-sans-serif, "Segoe UI", sans-serif;
-          --sf-text: "SF Pro Text", "SF Pro", -apple-system, BlinkMacSystemFont, ui-sans-serif, "Segoe UI", sans-serif;
-          --sf-rounded: "SF Pro Rounded", "SF Compact Rounded", ui-rounded, "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
-          --sf-compact: "SF Compact Text", "SF Compact", "SF Pro Text", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;
-          --sf-compact-rounded: "SF Compact Rounded", "SF Pro Rounded", ui-rounded, "SF Compact Text", -apple-system, BlinkMacSystemFont, sans-serif;
-          --sf-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          --ts-display: "Albert Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+          --ts-sans: "Be Vietnam Pro", "Albert Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+          --ts-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         button { font-family: inherit; }
@@ -2276,7 +2287,7 @@ class FloatingHud {
           display: flex;
           flex-direction: column;
           gap: 10px;
-          width: 344px;
+          width: 348px;
           max-width: calc(100vw - 24px);
           max-height: calc(100vh - 24px);
           overflow-y: auto;
@@ -2286,30 +2297,30 @@ class FloatingHud {
         .ts-card {
           position: relative;
           pointer-events: auto;
-          border-radius: 18px;
-          padding: 12px 13px;
-          color: #0A0D14;
-          border: 1.5px solid rgba(255, 255, 255, 0.94);
-          backdrop-filter: blur(24px) saturate(165%);
-          -webkit-backdrop-filter: blur(24px) saturate(165%);
+          border-radius: 20px;
+          padding: 13px 14px;
+          color: #0b1117;
+          background: #ffffff;
+          border: 1px solid rgba(11, 17, 23, 0.12);
           box-shadow:
-            0 18px 40px -12px rgba(79, 70, 229, 0.24),
-            0 6px 18px -6px rgba(15, 23, 42, 0.14),
-            inset 0 1px 0 rgba(255, 255, 255, 0.96);
+            0 24px 54px -20px rgba(2, 58, 122, 0.28),
+            0 8px 20px -8px rgba(11, 17, 23, 0.14);
           overflow-y: auto;
           max-height: calc(100vh - 32px);
           animation: tsFloatIn 320ms cubic-bezier(0.16, 1, 0.3, 1);
-          font-family: var(--sf-text);
+          font-family: var(--ts-sans);
           font-optical-sizing: auto;
           -webkit-font-smoothing: antialiased;
           font-size: 12px;
-          line-height: 1.38;
+          line-height: 1.42;
         }
         .ts-card.ts-caution {
-          background: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 241, 222, 0.95) 60%, rgba(237, 233, 254, 0.93) 100%);
+          background: linear-gradient(160deg, #ffffff 0%, #fffdf2 100%);
+          border: 1.5px solid rgba(245, 158, 11, 0.42);
         }
         .ts-card.ts-dangerous {
-          background: linear-gradient(145deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 228, 236, 0.95) 58%, rgba(237, 233, 254, 0.93) 100%);
+          background: linear-gradient(160deg, #ffffff 0%, #fff4f6 100%);
+          border: 1.5px solid rgba(225, 29, 72, 0.44);
         }
         @keyframes tsFloatIn {
           0% { opacity: 0; transform: translateY(14px) scale(0.95); }
@@ -2320,7 +2331,7 @@ class FloatingHud {
           z-index: 1;
           display: flex;
           flex-direction: column;
-          gap: 7px;
+          gap: 8px;
         }
         .ts-head {
           position: sticky;
@@ -2339,59 +2350,58 @@ class FloatingHud {
           min-width: 0;
         }
         .ts-icon-badge {
-          font-family: var(--sf-compact-rounded);
+          font-family: var(--ts-display);
           width: 24px;
           height: 24px;
           border-radius: 8px;
-          background: rgba(255, 255, 255, 0.96);
-          border: 1px solid rgba(15, 23, 42, 0.08);
-          box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+          background: linear-gradient(145deg, #005ec2, #0c88f0);
+          border: 1px solid rgba(12, 136, 240, 0.35);
+          box-shadow: 0 4px 10px rgba(0, 94, 194, 0.22);
           display: flex;
           align-items: center;
           justify-content: center;
           font-weight: 800;
           font-size: 9.5px;
-          color: #0A0D14;
+          color: #d8ff54;
           flex-shrink: 0;
         }
         .ts-brand-title {
-          font-family: var(--sf-display);
+          font-family: var(--ts-display);
           font-optical-sizing: auto;
           font-weight: 800;
-          font-size: 12.5px;
-          color: #0A0D14;
+          font-size: 13px;
+          color: #0b1117;
           letter-spacing: -0.02em;
         }
         .ts-badge {
-          font-family: var(--sf-compact-rounded);
+          font-family: var(--ts-mono);
           font-size: 9px;
-          font-weight: 800;
+          font-weight: 700;
           letter-spacing: 0.04em;
           text-transform: uppercase;
-          padding: 2.5px 7px;
+          padding: 2.5px 7.5px;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.92);
-          border: 1px solid rgba(15, 23, 42, 0.1);
-          color: #334155;
+          background: #eef4fb;
+          border: 1px solid rgba(12, 136, 240, 0.22);
+          color: #005ec2;
         }
         .ts-close {
-          background: rgba(255, 255, 255, 0.96);
-          border: 1.5px solid rgba(10, 13, 20, 0.22);
-          color: #0A0D14;
+          background: #f5f7fa;
+          border: 1px solid rgba(11, 17, 23, 0.14);
+          color: #0b1117;
           cursor: pointer;
-          width: 28px;
-          height: 28px;
+          width: 27px;
+          height: 27px;
           border-radius: 999px;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
           transition: transform 140ms ease, background 140ms ease;
         }
         .ts-close:hover {
-          background: #0A0D14;
-          color: #FFFFFF;
+          background: #0c1017;
+          color: #d8ff54;
           transform: scale(1.06);
         }
         .ts-verdict-row {
@@ -2401,12 +2411,12 @@ class FloatingHud {
           gap: 8px;
         }
         .ts-verdict-label {
-          font-family: var(--sf-display);
+          font-family: var(--ts-display);
           font-optical-sizing: auto;
           font-weight: 800;
-          font-size: 13.5px;
+          font-size: 14px;
           letter-spacing: -0.02em;
-          color: #0A0D14;
+          color: #0b1117;
           display: flex;
           align-items: center;
           gap: 7px;
@@ -2418,39 +2428,40 @@ class FloatingHud {
           border-radius: 999px;
           flex-shrink: 0;
         }
-        .ts-caution .ts-dot { background: #F59E0B; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22); }
-        .ts-dangerous .ts-dot { background: #E11D48; box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.22); }
+        .ts-caution .ts-dot { background: #d97706; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2); }
+        .ts-dangerous .ts-dot { background: #e11d48; box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.2); }
         .ts-score {
-          font-family: var(--sf-compact-rounded);
+          font-family: var(--ts-mono);
           font-variant-numeric: tabular-nums;
           font-size: 10.5px;
           font-weight: 700;
-          padding: 3px 8px;
+          padding: 3px 9px;
           border-radius: 999px;
-          background: #0A0D14;
-          color: #FFFFFF;
+          background: #0c1017;
+          color: #d8ff54;
           flex-shrink: 0;
         }
         .ts-repeat-banner {
-          font-family: var(--sf-compact);
-          border-radius: 11px;
-          padding: 6px 9px;
-          background: linear-gradient(135deg, rgba(190, 18, 60, 0.12), rgba(99, 102, 241, 0.12));
-          border: 1px solid rgba(190, 18, 60, 0.26);
-          color: #881337;
+          font-family: var(--ts-sans);
+          border-radius: 12px;
+          padding: 7px 9px;
+          background: #fff1f2;
+          border: 1px solid rgba(225, 29, 72, 0.32);
+          color: #9f1239;
           font-size: 11px;
-          line-height: 1.35;
+          line-height: 1.38;
         }
         .ts-repeat-banner strong {
+          font-family: var(--ts-mono);
           display: block;
-          font-size: 10px;
+          font-size: 9.5px;
           text-transform: uppercase;
           letter-spacing: 0.04em;
           margin-bottom: 1px;
         }
         .ts-payload-box {
-          background: rgba(255, 255, 255, 0.86);
-          border: 1px solid rgba(255, 255, 255, 0.96);
+          background: #f5f7fa;
+          border: 1px solid rgba(11, 17, 23, 0.08);
           border-radius: 12px;
           padding: 7px 9px;
           display: flex;
@@ -2458,17 +2469,17 @@ class FloatingHud {
           gap: 2px;
         }
         .ts-payload-type {
-          font-family: var(--sf-compact);
+          font-family: var(--ts-mono);
           font-size: 9.5px;
           font-weight: 700;
           text-transform: uppercase;
           letter-spacing: 0.05em;
-          color: #64748B;
+          color: #5a6778;
         }
         .ts-payload-value {
-          font-family: var(--sf-mono);
+          font-family: var(--ts-mono);
           font-size: 11px;
-          color: #0F172A;
+          color: #0b1117;
           word-break: break-all;
           display: -webkit-box;
           -webkit-line-clamp: 2;
@@ -2476,9 +2487,9 @@ class FloatingHud {
           overflow: hidden;
         }
         .ts-resolved {
-          font-family: var(--sf-compact);
+          font-family: var(--ts-mono);
           font-size: 10.5px;
-          color: #4F46E5;
+          color: #005ec2;
           font-weight: 600;
           word-break: break-all;
           display: -webkit-box;
@@ -2487,26 +2498,26 @@ class FloatingHud {
           overflow: hidden;
         }
         .ts-summary-box {
-          font-family: var(--sf-text);
-          border-radius: 11px;
-          padding: 6px 9px;
-          background: linear-gradient(135deg, rgba(238, 242, 255, 0.94), rgba(236, 253, 245, 0.9));
-          border: 1px solid rgba(99, 102, 241, 0.24);
-          color: #1E293B;
+          font-family: var(--ts-sans);
+          border-radius: 12px;
+          padding: 7px 9px;
+          background: #eef4fb;
+          border: 1px solid rgba(12, 136, 240, 0.24);
+          color: #24303f;
           font-size: 11px;
-          line-height: 1.38;
+          line-height: 1.4;
           display: -webkit-box;
           -webkit-line-clamp: 3;
           -webkit-box-orient: vertical;
           overflow: hidden;
         }
         .ts-summary-box strong {
-          font-family: var(--sf-compact);
+          font-family: var(--ts-mono);
           display: block;
           font-size: 9.5px;
           text-transform: uppercase;
           letter-spacing: 0.05em;
-          color: #4338CA;
+          color: #005ec2;
           margin-bottom: 1px;
         }
         .ts-reasons {
@@ -2515,16 +2526,17 @@ class FloatingHud {
           gap: 5px;
         }
         .ts-reason {
-          font-family: var(--sf-compact);
+          font-family: var(--ts-sans);
           font-size: 11px;
-          color: #475569;
-          background: rgba(255, 255, 255, 0.72);
-          border: 1px solid rgba(255, 255, 255, 0.92);
+          color: #24303f;
+          background: #ffffff;
+          border: 1px solid rgba(11, 17, 23, 0.08);
           border-radius: 10px;
           padding: 5px 8px;
         }
         .ts-reason strong {
-          color: #0A0D14;
+          font-family: var(--ts-display);
+          color: #0b1117;
           font-weight: 700;
           display: block;
           font-size: 11.5px;
@@ -2536,7 +2548,7 @@ class FloatingHud {
           overflow: hidden;
         }
         .ts-feedback-row {
-          font-family: var(--sf-compact);
+          font-family: var(--ts-sans);
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -2545,27 +2557,27 @@ class FloatingHud {
         .ts-feedback-label {
           font-size: 10px;
           font-weight: 700;
-          color: #475569;
+          color: #5a6778;
         }
         .ts-feedback-btns {
           display: flex;
           gap: 5px;
         }
         .ts-fb-btn {
-          font-family: var(--sf-compact-rounded);
+          font-family: var(--ts-display);
           border-radius: 999px;
           padding: 3.5px 9px;
           font-size: 10px;
           font-weight: 700;
           cursor: pointer;
-          border: 1px solid rgba(15, 23, 42, 0.14);
-          background: rgba(255, 255, 255, 0.92);
-          color: #0A0D14;
+          border: 1px solid rgba(11, 17, 23, 0.14);
+          background: #ffffff;
+          color: #0b1117;
           transition: transform 120ms ease, background 120ms ease;
         }
-        .ts-fb-btn:hover { transform: translateY(-1px); background: #FFFFFF; }
-        .ts-fb-btn.scam { color: #BE123C; border-color: rgba(190, 18, 60, 0.3); }
-        .ts-fb-btn.safe { color: #047857; border-color: rgba(4, 120, 87, 0.28); }
+        .ts-fb-btn:hover { transform: translateY(-1px); background: #f5f7fa; }
+        .ts-fb-btn.scam { color: #e11d48; border-color: rgba(225, 29, 72, 0.34); background: #fff1f2; }
+        .ts-fb-btn.safe { color: #059669; border-color: rgba(16, 185, 129, 0.34); background: #ecfdf5; }
         .ts-actions {
           display: flex;
           align-items: center;
@@ -2573,10 +2585,10 @@ class FloatingHud {
           padding-top: 2px;
         }
         .ts-btn {
-          font-family: var(--sf-rounded);
+          font-family: var(--ts-display);
           flex: 1;
           border-radius: 999px;
-          padding: 7px 12px;
+          padding: 7.5px 12px;
           font-size: 11.5px;
           font-weight: 700;
           cursor: pointer;
@@ -2586,22 +2598,22 @@ class FloatingHud {
         }
         .ts-btn:hover { transform: translateY(-1px); }
         .ts-btn-warn {
-          background: #0A0D14;
-          color: #FDE68A;
-          box-shadow: 0 5px 14px rgba(10, 13, 20, 0.16);
+          background: #d8ff54;
+          color: #0b1117;
+          box-shadow: 0 8px 18px -6px rgba(216, 255, 84, 0.55);
         }
         .ts-btn-danger {
-          background: #BE123C;
-          color: #FFFFFF;
-          box-shadow: 0 5px 14px rgba(190, 18, 60, 0.24);
+          background: #e11d48;
+          color: #ffffff;
+          box-shadow: 0 6px 16px -4px rgba(225, 29, 72, 0.35);
         }
         .ts-btn-ghost {
-          background: rgba(255, 255, 255, 0.88);
-          color: #0A0D14;
-          border-color: rgba(10, 13, 20, 0.2);
+          background: #f5f7fa;
+          color: #0b1117;
+          border-color: rgba(11, 17, 23, 0.14);
           flex: 0 0 auto;
         }
-        .ts-btn-ghost:hover { background: #FFFFFF; }
+        .ts-btn-ghost:hover { background: #ffffff; }
       </style>
       <div class="ts-stack"></div>
     `;

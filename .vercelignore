@@ -1,0 +1,7 @@
+.env
+.env.*
+config.local.json
+.git
+.vercel
+tabscan-website-v2
+node_modules

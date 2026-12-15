@@ -26,6 +26,8 @@ temp/
 # Secrets, API keys & local exports
 .env
 .env.*
+config.local.json
+.vercel
 *.pem
 *.key
 tabscan-local-vault-*.zip

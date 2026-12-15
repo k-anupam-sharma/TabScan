@@ -1,5 +1,13 @@
 // TabScan Background Service Worker — TabScan-ML-v3.0 + Continuous Looping Feedback Learner
 
+const DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
+const LINKED_NVIDIA_MODELS = new Set([
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+  "qwen/qwen4-35b-a3b",
+]);
+const DEFAULT_BACKEND_URL = "";
+
 const DEFAULT_SETTINGS = {
   enabled: true,
   alertOnlyOnUnsafeOrSuspicious: true,
@@ -14,7 +22,8 @@ const DEFAULT_SETTINGS = {
   allowlistDomains: [],
   enableNvidiaSummary: true,
   nvidiaApiKey: "",
-  nvidiaModel: "nvidia/nemotron-3.5-bolt-e4b",
+  nvidiaModel: DEFAULT_NVIDIA_MODEL,
+  backendUrl: DEFAULT_BACKEND_URL,
 };
 
 const DANGEROUS_SCHEMES = [
@@ -2380,6 +2389,32 @@ All data stays strictly local on your host computer (with an automatic 500 MB fa
 
 const NVIDIA_ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
 
+let localConfigPromise = null;
+async function loadLocalConfig() {
+  if (!localConfigPromise) {
+    localConfigPromise = (async () => {
+      try {
+        if (typeof chrome !== "undefined" && chrome.runtime?.getURL) {
+          const r = await fetch(chrome.runtime.getURL("config.local.json"), { cache: "no-store" });
+          if (r.ok) {
+            const j = await r.json();
+            return j && typeof j === "object" ? j : {};
+          }
+        }
+      } catch {
+        // Optional gitignored local key file
+      }
+      return {};
+    })();
+  }
+  return localConfigPromise;
+}
+
+function normalizeNvidiaModel(rawModel) {
+  const m = (rawModel || "").trim();
+  return LINKED_NVIDIA_MODELS.has(m) ? m : DEFAULT_NVIDIA_MODEL;
+}
+
 function localSimpleSummary(analysis) {
   const kind = analysis.source === "qr" ? "QR code" : "link";
   const label = analysis.verdict === "dangerous" ? "UNSAFE" : analysis.verdict === "caution" ? "SUSPICIOUS" : "SAFE";
@@ -2428,14 +2463,88 @@ function localSimpleSummary(analysis) {
   return `This ${kind} opens "${host}". It looks SAFE with no signs of phishing, fake branding, or harmful downloads.`;
 }
 
-async function summarizeScan(analysis, opts) {
-  const apiKey = (opts.apiKey || "").trim();
-  const model = (opts.model || "nvidia/nemotron-3.5-bolt-e4b").trim();
-  const fallback = localSimpleSummary(analysis);
-  if (!apiKey) return { summary: fallback, provider: "local_simple" };
+async function callTabScanAiPrompt({
+  systemPrompt,
+  userPrompt,
+  apiKey,
+  model,
+  backendUrl,
+  timeoutMs = 10000,
+  temperature = 0.2,
+  maxTokens = 140,
+  fallback,
+}) {
+  const resolvedModel = normalizeNvidiaModel(model);
+  const trimmedKey = (apiKey || "").trim();
+  const baseBackend = (backendUrl || DEFAULT_BACKEND_URL || "").replace(/\/+$/, "");
 
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 8000);
+  if (trimmedKey) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(NVIDIA_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${trimmedKey}` },
+        body: JSON.stringify({
+          model: resolvedModel,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+          temperature,
+          max_tokens: maxTokens,
+          chat_template_kwargs: { enable_thinking: false },
+        }),
+        signal: ctrl.signal,
+      });
+      if (res.ok) {
+        const msg = (await res.json())?.choices?.[0]?.message || {};
+        const text = (msg.content || msg.reasoning_content || "").replace(/\s+/g, " ").trim();
+        if (text) return { summary: text, provider: "nvidia_ai", model: resolvedModel };
+      } else if (!baseBackend) {
+        const errText = await res.text().catch(() => `HTTP ${res.status}`);
+        return { summary: fallback, provider: "local_simple", error: `NVIDIA API returned ${res.status}: ${errText.slice(0, 120)}` };
+      }
+    } catch (err) {
+      if (!baseBackend) {
+        return { summary: fallback, provider: "local_simple", error: err instanceof Error ? err.message : String(err) };
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  if (baseBackend) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${baseBackend}/api/explain`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: userPrompt,
+          model: resolvedModel,
+          ...(trimmedKey ? { apiKey: trimmedKey } : {}),
+        }),
+        signal: ctrl.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.summary) {
+        return { summary: String(data.summary).replace(/\s+/g, " ").trim(), provider: "nvidia_ai", model: data.model || resolvedModel };
+      }
+      return { summary: fallback, provider: "local_simple", error: data.error || `Backend returned ${res.status}` };
+    } catch (err) {
+      return { summary: fallback, provider: "local_simple", error: err instanceof Error ? err.message : String(err) };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return { summary: fallback, provider: "local_simple" };
+}
+
+async function summarizeScan(analysis, opts) {
+  const fallback = localSimpleSummary(analysis);
   const verdictWord = analysis.verdict === "dangerous" ? "UNSAFE" : analysis.verdict === "caution" ? "SUSPICIOUS" : "SAFE";
   const topReasons = analysis.reasons.slice(0, 3).map((r) => `${r.title}: ${r.detail}`).join(" | ");
   const prompt = [
@@ -2452,38 +2561,18 @@ async function summarizeScan(analysis, opts) {
     .filter(Boolean)
     .join("\n");
 
-  try {
-    const res = await fetch(NVIDIA_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model,
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are TabScan, a helpful security assistant. Summarize QR codes and links in super simple, plain English (max 45 words) so anyone instantly understands what it opens and whether it is safe, suspicious, or unsafe.",
-          },
-          { role: "user", content: prompt },
-        ],
-        temperature: 0.2,
-        max_tokens: 110,
-      }),
-      signal: ctrl.signal,
-    });
-    if (!res.ok) {
-      const msg = await res.text().catch(() => `HTTP ${res.status}`);
-      return { summary: fallback, provider: "local_simple", error: `NVIDIA API returned ${res.status}: ${msg.slice(0, 120)}` };
-    }
-    const text = (await res.json()).choices?.[0]?.message?.content?.trim();
-    return text
-      ? { summary: text.replace(/\s+/g, " ").trim(), provider: "nvidia_ai", model }
-      : { summary: fallback, provider: "local_simple", error: "NVIDIA API returned an empty response." };
-  } catch (err) {
-    return { summary: fallback, provider: "local_simple", error: err instanceof Error ? err.message : String(err) };
-  } finally {
-    clearTimeout(timer);
-  }
+  return callTabScanAiPrompt({
+    systemPrompt:
+      "You are TabScan, a helpful security assistant. Summarize QR codes and links in super simple, plain English (max 45 words) so anyone instantly understands what it opens and whether it is safe, suspicious, or unsafe.",
+    userPrompt: prompt,
+    apiKey: opts.apiKey,
+    model: opts.model,
+    backendUrl: opts.backendUrl,
+    timeoutMs: opts.timeoutMs ?? 9000,
+    temperature: 0.2,
+    maxTokens: 140,
+    fallback,
+  });
 }
 
 async function summarizeAllHistory(history, opts) {
@@ -2501,52 +2590,25 @@ async function summarizeAllHistory(history, opts) {
             : " Everything looks clean so far!"
         }`;
 
-  const apiKey = (opts.apiKey || "").trim();
-  const model = (opts.model || "nvidia/nemotron-3.5-bolt-e4b").trim();
-  if (!apiKey || history.length === 0) return { summary: fallback, provider: "local_simple" };
+  if (history.length === 0) return { summary: fallback, provider: "local_simple" };
 
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 12000);
   const lines = history.slice(0, 25).map((item, idx) => {
     const v = item.verdict === "dangerous" ? "UNSAFE" : item.verdict === "caution" ? "SUSPICIOUS" : "SAFE";
     return `${idx + 1}. [${item.source.toUpperCase()} | ${v} | ${item.score}/100] ${item.payload.label}: ${item.displayTarget.slice(0, 90)} (${item.reasons[0]?.title || "clean"})`;
   });
 
-  try {
-    const res = await fetch(NVIDIA_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model,
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are TabScan. Summarize a user's recent scanned QR codes and links in 3 short, super simple everyday sentences. Clearly state how many are safe vs risky and highlight any scam or payment traps to avoid.",
-          },
-          {
-            role: "user",
-            content: `Totals: ${history.length} total (${safeCount} safe, ${cautionCount} suspicious, ${dangerCount} unsafe).\nRecent scans:\n${lines.join("\n")}\n\nSummarize all of these in very simple words:`,
-          },
-        ],
-        temperature: 0.25,
-        max_tokens: 180,
-      }),
-      signal: ctrl.signal,
-    });
-    if (!res.ok) {
-      const msg = await res.text().catch(() => `HTTP ${res.status}`);
-      return { summary: fallback, provider: "local_simple", error: `NVIDIA API returned ${res.status}: ${msg.slice(0, 120)}` };
-    }
-    const text = (await res.json()).choices?.[0]?.message?.content?.trim();
-    return text
-      ? { summary: text.replace(/\s+/g, " ").trim(), provider: "nvidia_ai", model }
-      : { summary: fallback, provider: "local_simple", error: "NVIDIA API returned an empty summary." };
-  } catch (err) {
-    return { summary: fallback, provider: "local_simple", error: err instanceof Error ? err.message : String(err) };
-  } finally {
-    clearTimeout(timer);
-  }
+  return callTabScanAiPrompt({
+    systemPrompt:
+      "You are TabScan. Summarize a user's recent scanned QR codes and links in 3 short, super simple everyday sentences. Clearly state how many are safe vs risky and highlight any scam or payment traps to avoid.",
+    userPrompt: `Totals: ${history.length} total (${safeCount} safe, ${cautionCount} suspicious, ${dangerCount} unsafe).\nRecent scans:\n${lines.join("\n")}\n\nSummarize all of these in very simple words:`,
+    apiKey: opts.apiKey,
+    model: opts.model,
+    backendUrl: opts.backendUrl,
+    timeoutMs: opts.timeoutMs ?? 12000,
+    temperature: 0.25,
+    maxTokens: 180,
+    fallback,
+  });
 }
 
 // =========================================================================
@@ -2788,8 +2850,17 @@ async function clearHistoryOnly() {
 
 async function loadSettings() {
   await ensureMigrated();
-  const s = (await chrome.storage.local.get(KEY_SETTINGS))[KEY_SETTINGS];
-  return !s || typeof s !== "object" ? { ...DEFAULT_SETTINGS } : { ...DEFAULT_SETTINGS, ...s };
+  const [storedObj, localCfg] = await Promise.all([chrome.storage.local.get(KEY_SETTINGS), loadLocalConfig()]);
+  const s = storedObj[KEY_SETTINGS];
+  const merged = !s || typeof s !== "object" ? { ...DEFAULT_SETTINGS } : { ...DEFAULT_SETTINGS, ...s };
+  merged.nvidiaModel = normalizeNvidiaModel(merged.nvidiaModel);
+  if (!merged.nvidiaApiKey && typeof localCfg.nvidiaApiKey === "string") {
+    merged.nvidiaApiKey = localCfg.nvidiaApiKey.trim();
+  }
+  if (!merged.backendUrl && typeof localCfg.backendUrl === "string") {
+    merged.backendUrl = localCfg.backendUrl.trim();
+  }
+  return merged;
 }
 
 async function saveSettings(patch) {
@@ -3081,12 +3152,13 @@ async function handleMessage(msg, sender) {
 
       if (
         settings.enableNvidiaSummary &&
-        !!settings.nvidiaApiKey?.trim() &&
+        (Boolean(settings.nvidiaApiKey?.trim()) || Boolean(settings.backendUrl?.trim())) &&
         (source === "qr" || analysis.verdict !== "safe")
       ) {
         const ai = await summarizeScan(analysis, {
           apiKey: settings.nvidiaApiKey,
           model: settings.nvidiaModel,
+          backendUrl: settings.backendUrl,
           timeoutMs: 6500,
         });
         analysis = {
@@ -3279,6 +3351,7 @@ async function handleMessage(msg, sender) {
       const res = await summarizeScan(msg.payload.analysis, {
         apiKey: settings.nvidiaApiKey,
         model: settings.nvidiaModel,
+        backendUrl: settings.backendUrl,
       });
       const updated = {
         ...msg.payload.analysis,
@@ -3296,15 +3369,18 @@ async function handleMessage(msg, sender) {
       const res = await summarizeAllHistory(history, {
         apiKey: settings.nvidiaApiKey,
         model: settings.nvidiaModel,
+        backendUrl: settings.backendUrl,
       });
       return { ok: true, summary: res.summary, provider: res.provider, model: res.model, warning: res.error };
     }
 
     case "TEST_NVIDIA_API": {
+      const settings = await loadSettings();
       const sample = analyzeScan({ source: "qr", rawContent: "https://github.com/chromium/chromium" });
       const res = await summarizeScan(sample, {
-        apiKey: msg.payload.apiKey,
-        model: msg.payload.model,
+        apiKey: (msg.payload?.apiKey || settings.nvidiaApiKey || "").trim(),
+        model: msg.payload?.model || settings.nvidiaModel,
+        backendUrl: settings.backendUrl,
         timeoutMs: 9000,
       });
       return res.provider !== "nvidia_ai"

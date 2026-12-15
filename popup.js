@@ -23,7 +23,7 @@ const DEFAULT_SETTINGS = {
   allowlistDomains: [],
   enableNvidiaSummary: true,
   nvidiaApiKey: "",
-  nvidiaModel: "nvidia/nemotron-3.5-bolt-e4b",
+  nvidiaModel: "nvidia/nemotron-3.5-lightning-30b-a3b",
 };
 
 const CRC_TABLE = new Uint32Array(256);
@@ -152,10 +152,9 @@ Learned Scam Feedback Patterns: ${manifest.scamPatternsLearned}
 }
 
 const NVIDIA_MODELS = [
-  { id: "nvidia/nemotron-3.5-bolt-e4b", label: "NVIDIA Nemotron 3.5 Bolt (Fast)" },
-  { id: "meta/llama-3.3-70b-instruct", label: "Llama 3.3 70B Instruct (Most Detailed)" },
-  { id: "nvidia/llama-3.1-nemotron-nano-8b-v1", label: "NVIDIA Nemotron Nano 8B" },
-  { id: "mistralai/mistral-7b-instruct-v0.3", label: "Mistral 7B Instruct" },
+  { id: "nvidia/nemotron-3.5-lightning-30b-a3b", label: "NVIDIA Nemotron 3.5 Lightning (Default)" },
+  { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", label: "NVIDIA Nemotron 3 Nano Omni 30B" },
+  { id: "qwen/qwen4-35b-a3b", label: "Qwen 4 35B Instruct (NVIDIA)" },
 ];
 
 const jsx = ua(En(), 1);
@@ -372,13 +371,12 @@ function TabScanPopup() {
   };
 
   const testApiKey = async () => {
-    const k = apiKeyInput.trim();
-    if (!k) { showToast("Paste your NVIDIA API key first."); return; }
+    const k = apiKeyInput.trim() || settings.nvidiaApiKey || "";
     setTestingApi(true);
-    await updateSettings({ nvidiaApiKey: k });
+    if (k) await updateSettings({ nvidiaApiKey: k });
     const res = await sendMsg({ type: "TEST_NVIDIA_API", payload: { apiKey: k, model: settings.nvidiaModel } });
     setTestingApi(false);
-    if (res.ok && "summary" in res) showToast("NVIDIA API connected successfully!", 2800);
+    if (res.ok && "summary" in res) showToast("NVIDIA AI connected and ready!", 2800);
     else showToast(`NVIDIA test failed: ${(res.error || "Unknown").slice(0, 60)}`, 3200);
   };
 
@@ -823,10 +821,10 @@ function TabScanPopup() {
                       (0, jsx.jsxs)("div", {
                         children: [
                           (0, jsx.jsx)("div", { className: "setting-title", children: "NVIDIA AI Plain-English Summarizer" }),
-                          (0, jsx.jsx)("div", { className: "setting-desc", children: "Paste your NVIDIA NIM API key (nvapi-...) to summarize scanned QR codes and links in very simple words. Stored locally on your device." }),
+                          (0, jsx.jsx)("div", { className: "setting-desc", children: "Your NVIDIA NIM API key is pre-attached locally (or proxied via Vercel). You can also switch models or paste a custom override key." }),
                         ],
                       }),
-                      (0, jsx.jsx)("span", { className: "pill pill-safe", children: settings.nvidiaApiKey ? "Connected" : "Optional" }),
+                      (0, jsx.jsx)("span", { className: "pill pill-safe", children: settings.nvidiaApiKey ? "Key Attached" : "Cloud Ready" }),
                     ],
                   }),
                   (0, jsx.jsxs)("div", {

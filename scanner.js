@@ -27,7 +27,7 @@ const DEFAULT_SETTINGS = {
   allowlistDomains: [],
   enableNvidiaSummary: true,
   nvidiaApiKey: "",
-  nvidiaModel: "nvidia/nemotron-3.5-bolt-e4b",
+  nvidiaModel: "nvidia/nemotron-3.5-lightning-30b-a3b",
 };
 
 const DANGEROUS_SCHEMES = [
@@ -2764,7 +2764,7 @@ function TabScanCameraScanner() {
       sample: "https://xn--pple-43d.com/unlock",
     },
     {
-      tag: "indigo",
+      tag: "sky",
       label: "Executable Guard",
       title: "Script Schemes & Binary Payloads",
       body: "Blocks javascript:, data:, vbscript:, and direct executable downloads (.exe, .apk, .msi, .ps1) hidden behind QR codes.",
@@ -2910,7 +2910,7 @@ function TabScanCameraScanner() {
                           }),
                         ],
                       }),
-                      (0, jsx.jsx)("div", { style: { fontWeight: 800, fontSize: "16px", fontFamily: "var(--font-sf-pro-display)" }, children: current.headline }),
+                      (0, jsx.jsx)("div", { style: { fontWeight: 800, fontSize: "16px", fontFamily: "var(--font-display)" }, children: current.headline }),
                       current.simpleSummary && (0, jsx.jsxs)("div", {
                         className: "summary-box",
                         children: [
@@ -2958,14 +2958,14 @@ function TabScanCameraScanner() {
                           current.verdict !== "safe" && (0, jsx.jsx)("button", { type: "button", className: "btn safe", onClick: () => void sendFeedback("false_positive"), children: "Mark Safe" }),
                         ],
                       }),
-                      fbToast && (0, jsx.jsx)("div", { style: { fontSize: "12px", color: "#4f46e5", fontWeight: 700 }, children: fbToast }),
+                      fbToast && (0, jsx.jsx)("div", { style: { fontSize: "12px", color: "var(--sky-deep)", fontWeight: 700 }, children: fbToast }),
                     ],
                   })
                 : (0, jsx.jsxs)("div", {
                     className: "verdict-card safe",
                     style: { textAlign: "center", padding: "34px 18px" },
                     children: [
-                      (0, jsx.jsx)("div", { style: { fontWeight: 800, fontSize: "16px", fontFamily: "var(--font-sf-pro-display)" }, children: "Waiting for a QR Code..." }),
+                      (0, jsx.jsx)("div", { style: { fontWeight: 800, fontSize: "16px", fontFamily: "var(--font-display)" }, children: "Waiting for a QR Code..." }),
                       (0, jsx.jsxs)("p", {
                         style: { fontSize: "13px", color: "#475569", lineHeight: 1.55 },
                         children: [
