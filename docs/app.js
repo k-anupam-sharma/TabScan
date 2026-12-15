@@ -61,6 +61,7 @@
     activeFeatureIdx: 0,
     activeTechIdx: 0,
     vaultFilter: "all",
+    vaultSourceFilter: "all",
     vaultSearch: "",
     camStream: null,
     camTimer: null,
@@ -1310,6 +1311,86 @@
     renderAnalysisOutput(analysis);
   }
 
+  function renderTrustChips() {
+    const wrap = $("vault-trust-chips");
+    if (!wrap) return;
+    if (!state.allowlistDomains.length) {
+      wrap.innerHTML = `<span style="font-size:0.74rem;color:var(--muted);">No custom trusted domains added yet.</span>`;
+      return;
+    }
+    wrap.innerHTML = state.allowlistDomains
+      .map(
+        (dom) =>
+          `<span class="allowlist-chip">${escapeHtml(dom)} <button type="button" data-remove-trust="${escapeHtml(dom)}" aria-label="Remove ${escapeHtml(dom)}">&times;</button></span>`,
+      )
+      .join("");
+    wrap.querySelectorAll("[data-remove-trust]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.removeTrust;
+        state.allowlistDomains = state.allowlistDomains.filter((d) => d !== target);
+        saveDemoState();
+        renderTrustChips();
+        runTestbenchAnalysis();
+      });
+    });
+  }
+
+  async function summarizeAllScans() {
+    const bodyEl = $("vault-digest-body");
+    const btn = $("vault-summarize-btn");
+    if (!bodyEl) return;
+
+    const all = state.history;
+    const safeCount = all.filter((i) => i.verdict === "safe").length;
+    const cautionCount = all.filter((i) => i.verdict === "caution").length;
+    const dangerCount = all.filter((i) => i.verdict === "dangerous").length;
+    const qrCount = all.filter((i) => i.source === "qr").length;
+    const linkCount = all.length - qrCount;
+
+    const fallback =
+      all.length === 0
+        ? "No QR codes or links scanned yet."
+        : `Scanned ${all.length} items (${qrCount} QR codes, ${linkCount} links): ${safeCount} safe, ${cautionCount} suspicious, and ${dangerCount} unsafe.${
+            dangerCount > 0 ? " Avoid opening unsafe items until you verify them." : " Everything looks clean!"
+          }`;
+
+    bodyEl.textContent = fallback;
+    if (all.length === 0) return;
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Summarizing...";
+    }
+
+    try {
+      const selectedModel = $("tb-nvidia-model")?.value || LINKED_NVIDIA_MODELS[0].id;
+      const customKey = ($("tb-nvidia-key")?.value || "").trim();
+      const lines = all.slice(0, 12).map((item, idx) => `${idx + 1}. [${verdictLabel(item.verdict)} ${item.score}/100] ${item.displayTarget || item.rawContent}`);
+      const res = await fetch("/api/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: selectedModel,
+          apiKey: customKey || undefined,
+          prompt: `Summarize these ${all.length} scanned items (${safeCount} safe, ${cautionCount} suspicious, ${dangerCount} unsafe) in 2 simple everyday sentences:\n${lines.join("\n")}`,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.ok && data.summary) {
+          bodyEl.textContent = data.summary;
+        }
+      }
+    } catch {
+      // Keep local fallback digest.
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Summarize All Scans";
+      }
+    }
+  }
+
   function renderVaultReplica() {
     const listEl = $("vault-history-list");
     if (!listEl) return;
@@ -1324,19 +1405,30 @@
     $("vault-count-caution").textContent = String(cautionList.length);
     $("vault-count-dangerous").textContent = String(dangerList.length);
 
+    const bytesUsed = new Blob([JSON.stringify({ history: all, patterns: state.patterns, onlineModel: state.onlineModel })]).size;
+    const kbLabel = `${Math.max(1, Math.round(bytesUsed / 1024))} KB / 500 MB`;
+    if ($("vault-used-label")) $("vault-used-label").textContent = kbLabel;
+    if ($("vault-quota-fill")) $("vault-quota-fill").style.width = `${Math.max(3, Math.min(100, (bytesUsed / (500 * 1024 * 1024)) * 100 * 400)).toFixed(1)}%`;
+
     document.querySelectorAll("[data-verdict-filter]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.verdictFilter === state.vaultFilter);
+    });
+    document.querySelectorAll("[data-source-filter]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.sourceFilter === state.vaultSourceFilter);
     });
 
     const q = state.vaultSearch.trim().toLowerCase();
     const filtered = all.filter((item) => {
       if (state.vaultFilter !== "all" && item.verdict !== state.vaultFilter) return false;
+      if (state.vaultSourceFilter !== "all" && item.source !== state.vaultSourceFilter) return false;
       if (q) {
         const hay = `${item.rawContent} ${item.displayTarget} ${item.headline}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
+
+    renderTrustChips();
 
     if (!filtered.length) {
       listEl.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:0.86rem;">No scanned records match this filter.</div>`;
@@ -1488,6 +1580,35 @@
         state.vaultFilter = btn.dataset.verdictFilter || "all";
         renderVaultReplica();
       });
+    });
+
+    document.querySelectorAll("[data-source-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.vaultSourceFilter = btn.dataset.sourceFilter || "all";
+        renderVaultReplica();
+      });
+    });
+
+    $("vault-summarize-btn")?.addEventListener("click", () => {
+      summarizeAllScans();
+    });
+
+    const addTrustDomain = () => {
+      const inp = $("vault-trust-input");
+      if (!inp) return;
+      let host = inp.value.trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/?#]/)[0].replace(/^www\./, "");
+      if (!host) return;
+      if (!state.allowlistDomains.includes(host)) {
+        state.allowlistDomains.push(host);
+        saveDemoState();
+      }
+      inp.value = "";
+      renderTrustChips();
+      runTestbenchAnalysis();
+    };
+    $("vault-trust-add-btn")?.addEventListener("click", addTrustDomain);
+    $("vault-trust-input")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addTrustDomain();
     });
 
     $("vault-search-input")?.addEventListener("input", (e) => {

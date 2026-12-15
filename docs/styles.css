@@ -2304,6 +2304,7 @@ canvas {
   border-radius: 14px;
   border: 1px solid var(--border-subtle);
   background: #fbfcfe;
+  color: var(--ink);
   transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
 }
 
@@ -2330,6 +2331,7 @@ canvas {
   font-family: var(--font-display);
   font-size: 1.45rem;
   font-weight: 700;
+  color: var(--ink);
 }
 
 .history-list {
@@ -2549,8 +2551,103 @@ canvas {
 
 .cap-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.hero-trust-strip {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.hero-trust-strip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cta-inline-strip {
+  margin-top: 28px;
+  padding: 20px 24px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #0066cc 0%, #0d89ef 70%, #48b8ff 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
+  box-shadow: 0 20px 44px -22px rgba(2, 92, 196, 0.52);
+}
+
+.popup-sim-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.ai-digest-box {
+  margin-bottom: 14px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f0f8ff 0%, #f6ffe0 100%);
+  border: 1px solid rgba(12, 136, 240, 0.2);
+}
+
+.allowlist-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.allowlist-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.allowlist-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #edf6ff;
+  border: 1px solid rgba(12, 136, 240, 0.24);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--sky-deep);
+}
+
+.allowlist-chip button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+}
+
+.quota-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #e6ebf2;
+  overflow: hidden;
+  margin: 10px 0 6px;
+}
+
+.quota-fill {
+  height: 100%;
+  width: 6%;
+  background: linear-gradient(90deg, var(--sky-mid), var(--safe));
+  border-radius: 999px;
 }
 
 .cap-card {
@@ -2780,7 +2877,8 @@ canvas {
   .tech-dial-grid,
   .sandbox-grid,
   .cam-grid,
-  .install-guide-box {
+  .install-guide-box,
+  .popup-sim-grid {
     grid-template-columns: 1fr;
   }
 
