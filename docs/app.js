@@ -249,11 +249,10 @@
           const clamped = Math.max(-vh * 1.15, Math.min(vh * 1.15, centerDist));
           const norm = clamped / vh;
 
-          if (py !== 0 && !narrowScreen) {
-            const ty = clamped * py * -0.26;
+          if (py !== 0) {
+            const pyGain = narrowScreen ? -0.14 : -0.26;
+            const ty = clamped * py * pyGain;
             el.style.translate = `0px ${ty.toFixed(1)}px`;
-          } else if (narrowScreen && py !== 0) {
-            el.style.translate = "";
           }
 
           if (ps !== 0) {
@@ -623,9 +622,14 @@
 
       const stageWidth = stage.clientWidth || 1000;
       const scrollSpread = Math.min(1.1, (window.scrollY || 0) / 700);
-      const radiusX = Math.min(485, Math.max(255, stageWidth * (0.39 + scrollSpread * 0.025)));
-      const radiusZ = Math.min(250, Math.max(145, stageWidth * 0.2));
-      const arcDip = stageWidth < 680 ? 18 : 28;
+      const isPhone = stageWidth < 580;
+      const radiusX = isPhone
+        ? Math.max(116, Math.min(210, stageWidth * (0.43 + scrollSpread * 0.02)))
+        : Math.min(485, Math.max(255, stageWidth * (0.39 + scrollSpread * 0.025)));
+      const radiusZ = isPhone
+        ? Math.max(96, stageWidth * 0.32)
+        : Math.min(250, Math.max(145, stageWidth * 0.2));
+      const arcDip = isPhone ? 12 : stageWidth < 680 ? 18 : 28;
 
       let bestIdx = 0;
       let bestCos = -2;
@@ -691,7 +695,7 @@
             <div style="font-size:0.8rem;color:#94a3b8;margin-top:4px;">TabScan reads QR images and links in the background while you browse.</div>
           </div>
         </div>
-        <div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;font-family:var(--font-mono);font-size:0.74rem;">
+        <div style="margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:10px;font-family:var(--font-mono);font-size:0.74rem;">
           <div style="padding:10px;border-radius:12px;background:rgba(16,185,129,0.12);color:#6ee7b7;">Page Images &rarr; Checked</div>
           <div style="padding:10px;border-radius:12px;background:rgba(12,136,240,0.18);color:#7dd3fc;">Page Links &rarr; Checked</div>
         </div>
@@ -769,7 +773,7 @@
       footer: "5 / 5 \u2022 Webcam Scan + Backup",
       progress: "100%",
       html: `
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:12px;">
           <div style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);">
             <div class="mono" style="font-size:0.7rem;color:#7dd3fc;">CAMERA SCAN</div>
             <div style="font-weight:700;margin-top:6px;">Check Paper QRs</div>
@@ -836,6 +840,12 @@
     const updatePinnedFeatures = () => {
       if (!trackEl || !stickyEl || !viewportEl || !chaptersTrackEl || window.innerWidth <= 1024) {
         if (chaptersTrackEl) chaptersTrackEl.style.transform = "";
+        const probeY = (window.innerHeight || 780) * 0.48;
+        let mobileActive = 0;
+        chapters.forEach((ch, idx) => {
+          if (ch.getBoundingClientRect().top <= probeY) mobileActive = idx;
+        });
+        setFeatureScene(mobileActive);
         return;
       }
 
@@ -981,22 +991,31 @@
 
     const nodes = Array.from(nodesWrap.querySelectorAll(".dial-node"));
     const count = nodes.length;
-    const radius = 122;
     const stepDeg = 360 / count;
     let currentIdx = 0;
     let currentRot = -stepDeg / 2; // -30deg centers the 60deg lime wedge behind node 0 at 12 o'clock
     let wheelAccum = 0;
     let lastWheelAt = 0;
 
+    function layoutDialNodes() {
+      const size = shell.clientWidth || 310;
+      const half = size * 0.5;
+      const radius = size * (122 / 310);
+      nodes.forEach((node, idx) => {
+        const deg = idx * stepDeg - 90;
+        const rad = (deg * Math.PI) / 180;
+        const x = half + Math.cos(rad) * radius;
+        const y = half + Math.sin(rad) * radius;
+        node.style.left = `${x.toFixed(1)}px`;
+        node.style.top = `${y.toFixed(1)}px`;
+      });
+    }
+
     nodes.forEach((node, idx) => {
-      const deg = idx * stepDeg - 90;
-      const rad = (deg * Math.PI) / 180;
-      const x = 155 + Math.cos(rad) * radius;
-      const y = 155 + Math.sin(rad) * radius;
-      node.style.left = `${x.toFixed(1)}px`;
-      node.style.top = `${y.toFixed(1)}px`;
       node.addEventListener("click", () => selectTechLayer(idx));
     });
+    layoutDialNodes();
+    window.addEventListener("resize", layoutDialNodes, { passive: true });
 
     function selectTechLayer(idx, forcedDir = 0) {
       const nextIdx = ((idx % count) + count) % count;
