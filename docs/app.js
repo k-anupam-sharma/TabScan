@@ -4,6 +4,12 @@
   const Engine = globalThis.TabScanEngine || null;
   const QrLibs = globalThis.TabScanQrLibs || null;
 
+  const LINKED_NVIDIA_MODELS = [
+    { id: "nvidia/nemotron-3.5-lightning-30b-a3b", label: "NVIDIA Nemotron 3.5 Lightning (Fast)" },
+    { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", label: "NVIDIA Nemotron 3 Nano 30B" },
+    { id: "qwen/qwen4-35b-a3b", label: "Qwen 4 35B" },
+  ];
+
   const STORAGE_KEY = "tabscan_web_demo_v2";
   const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -130,30 +136,58 @@
     const progressEl = $("scroll-progress");
     const stickyNav = $("sticky-nav");
     const navDepthPill = $("nav-depth-pill");
-    const parallaxEls = Array.from(document.querySelectorAll("[data-parallax-y]"));
+    const cloudParallaxEls = Array.from(document.querySelectorAll("[data-parallax-y]"));
+    const pxEls = Array.from(document.querySelectorAll("[data-px-y], [data-px-scale], [data-px-rot], [data-px-tilt]"));
+    const tickerViewport = document.querySelector(".ticker-viewport");
+
+    const cpOrb1 = $("cp-orb-1");
+    const cpOrb2 = $("cp-orb-2");
+    const cpOrb3 = $("cp-orb-3");
+    const cpOrb4 = $("cp-orb-4");
+    const cpRing1 = $("cp-ring-1");
+    const cpRing2 = $("cp-ring-2");
 
     const sections = [
-      { id: "top", label: "Hero" },
-      { id: "overview", label: "Overview" },
+      { id: "top", label: "Home" },
+      { id: "overview", label: "Why TabScan" },
+      { id: "capabilities", label: "What It Does" },
       { id: "features", label: "Features" },
       { id: "tech-stack", label: "Tech Stack" },
-      { id: "testbench", label: "Testbench" },
+      { id: "testbench", label: "Try It" },
       { id: "downloads-preview", label: "Downloads" },
     ]
       .map((item) => ({ ...item, el: $(item.id) }))
       .filter((item) => item.el);
 
-    const onScroll = () => {
-      const y = window.scrollY || window.pageYOffset || 0;
+    let targetScrollY = window.scrollY || window.pageYOffset || 0;
+    let smoothScrollY = targetScrollY;
+    let prevSmoothY = targetScrollY;
+    let rafId = 0;
+
+    const renderScrollFrame = () => {
+      rafId = 0;
       const vh = Math.max(1, window.innerHeight || 800);
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
-      const pct = Math.min(100, Math.max(0, (y / maxScroll) * 100));
+
+      if (REDUCED_MOTION) {
+        smoothScrollY = targetScrollY;
+      } else {
+        smoothScrollY += (targetScrollY - smoothScrollY) * 0.14;
+        if (Math.abs(targetScrollY - smoothScrollY) < 0.18) {
+          smoothScrollY = targetScrollY;
+        }
+      }
+
+      const scrollVel = smoothScrollY - prevSmoothY;
+      prevSmoothY = smoothScrollY;
+      const globalProgress = Math.min(1, Math.max(0, smoothScrollY / maxScroll));
+      const pct = globalProgress * 100;
 
       if (progressEl) {
         progressEl.style.width = `${pct.toFixed(1)}%`;
       }
       if (stickyNav) {
-        stickyNav.classList.toggle("is-visible", y > 260);
+        stickyNav.classList.toggle("is-visible", targetScrollY > 260);
       }
       if (navDepthPill && sections.length > 0) {
         let label = sections[0].label;
@@ -166,17 +200,97 @@
       }
 
       if (!REDUCED_MOTION) {
-        for (const el of parallaxEls) {
+        // 1. Continuous top-to-bottom sky & lime atmospheric backdrop (0.0 -> 1.0)
+        if (cpOrb1) {
+          cpOrb1.style.translate = `${(Math.sin(globalProgress * Math.PI * 2) * 84).toFixed(1)}px ${(globalProgress * -vh * 0.42).toFixed(1)}px`;
+          cpOrb1.style.scale = (1 + Math.sin(globalProgress * Math.PI) * 0.16).toFixed(3);
+        }
+        if (cpOrb2) {
+          cpOrb2.style.translate = `${(-Math.cos(globalProgress * Math.PI * 1.5) * 76).toFixed(1)}px ${(globalProgress * -vh * 0.56).toFixed(1)}px`;
+        }
+        if (cpOrb3) {
+          cpOrb3.style.translate = `${(globalProgress * 115).toFixed(1)}px ${((1 - globalProgress) * 90 - 45).toFixed(1)}px`;
+        }
+        if (cpOrb4) {
+          cpOrb4.style.translate = `${(-globalProgress * 100).toFixed(1)}px ${(Math.sin(globalProgress * Math.PI * 3) * 52).toFixed(1)}px`;
+        }
+        if (cpRing1) {
+          cpRing1.style.translate = `${(Math.sin(globalProgress * Math.PI * 2) * 34).toFixed(1)}px ${(globalProgress * -vh * 0.24).toFixed(1)}px`;
+          cpRing1.style.rotate = `${(globalProgress * 220).toFixed(1)}deg`;
+        }
+        if (cpRing2) {
+          cpRing2.style.translate = `${(-Math.sin(globalProgress * Math.PI * 2) * 30).toFixed(1)}px ${(globalProgress * -vh * 0.18).toFixed(1)}px`;
+          cpRing2.style.rotate = `${(-globalProgress * 180).toFixed(1)}deg`;
+        }
+
+        // 2. Hero clouds
+        for (const el of cloudParallaxEls) {
           const factor = Number.parseFloat(el.dataset.parallaxY || "0");
-          const offset = Math.min(vh, y) * factor * -0.35;
+          const offset = Math.min(vh, smoothScrollY) * factor * -0.4;
           el.style.translate = `0px ${offset.toFixed(1)}px`;
         }
+
+        // 3. Velocity-reactive ticker tilt
+        if (tickerViewport) {
+          const skew = Math.max(-2.6, Math.min(2.6, scrollVel * -0.07));
+          tickerViewport.style.transform = `skewX(${skew.toFixed(2)}deg)`;
+        }
+
+        // 4. Continuous viewport-normalized parallax on existing website elements (top -> bottom)
+        const narrowScreen = window.innerWidth <= 900;
+        for (const el of pxEls) {
+          if (el.classList.contains("reveal") && !el.classList.contains("is-in")) continue;
+          const py = Number.parseFloat(el.dataset.pxY || "0");
+          const ps = Number.parseFloat(el.dataset.pxScale || "0");
+          const pr = Number.parseFloat(el.dataset.pxRot || "0");
+          const pt = Number.parseFloat(el.dataset.pxTilt || "0");
+
+          const rect = el.getBoundingClientRect();
+          const centerDist = rect.top + rect.height * 0.5 - vh * 0.5;
+          const clamped = Math.max(-vh * 1.15, Math.min(vh * 1.15, centerDist));
+          const norm = clamped / vh;
+
+          if (py !== 0 && !narrowScreen) {
+            const ty = clamped * py * -0.26;
+            el.style.translate = `0px ${ty.toFixed(1)}px`;
+          } else if (narrowScreen && py !== 0) {
+            el.style.translate = "";
+          }
+
+          if (ps !== 0) {
+            const sc = Math.max(0.92, Math.min(1.06, 1 - Math.abs(norm) * ps * 1.25));
+            el.style.scale = sc.toFixed(3);
+          }
+
+          if (pr !== 0) {
+            const deg = (norm * pr * 160 + globalProgress * pr * 280).toFixed(1);
+            el.style.rotate = `${deg}deg`;
+          }
+
+          if (pt !== 0 && !narrowScreen) {
+            const rx = (-norm * pt).toFixed(2);
+            el.style.transform = `perspective(1200px) rotateX(${rx}deg)`;
+          } else if (pt !== 0) {
+            el.style.transform = "";
+          }
+        }
+      }
+
+      if (!REDUCED_MOTION && (Math.abs(targetScrollY - smoothScrollY) >= 0.18 || Math.abs(scrollVel) > 0.12)) {
+        rafId = window.requestAnimationFrame(renderScrollFrame);
       }
     };
 
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    onScroll();
+    const scheduleScrollFrame = () => {
+      targetScrollY = window.scrollY || window.pageYOffset || 0;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(renderScrollFrame);
+      }
+    };
+
+    window.addEventListener("scroll", scheduleScrollFrame, { passive: true });
+    window.addEventListener("resize", scheduleScrollFrame, { passive: true });
+    renderScrollFrame();
 
     // Reveal observer + animated counters
     const revealEls = Array.from(document.querySelectorAll(".reveal"));
@@ -677,11 +791,21 @@
     const stageBody = $("stage-body");
     if (chapters.length === 0 || !stageBody) return;
 
+    stageBody.innerHTML = FEATURE_SCENES.map(
+      (scene, i) => `<div class="stage-scene ${i === 0 ? "is-active" : "is-below"}" data-scene-idx="${i}">${scene.html}</div>`,
+    ).join("");
+    const sceneEls = Array.from(stageBody.querySelectorAll(".stage-scene"));
+
     function setFeatureScene(idx) {
       const scene = FEATURE_SCENES[idx] || FEATURE_SCENES[0];
       state.activeFeatureIdx = idx;
 
       chapters.forEach((ch, i) => ch.classList.toggle("is-active", i === idx));
+      sceneEls.forEach((el, i) => {
+        el.classList.toggle("is-active", i === idx);
+        el.classList.toggle("is-above", i < idx);
+        el.classList.toggle("is-below", i > idx);
+      });
 
       $("stage-url-bar").textContent = scene.url;
       $("stage-step-tag").textContent = scene.tag;
@@ -690,8 +814,6 @@
       chip.textContent = scene.verdictText;
       $("stage-footer-label").textContent = scene.footer;
       $("stage-progress-fill").style.width = scene.progress;
-
-      stageBody.innerHTML = scene.html;
     }
 
     chapters.forEach((ch, idx) => {
@@ -814,9 +936,14 @@
     const nodes = Array.from(nodesWrap.querySelectorAll(".dial-node"));
     const count = nodes.length;
     const radius = 122;
+    const stepDeg = 360 / count;
+    let currentIdx = 0;
+    let currentRot = -stepDeg / 2; // -30deg centers the 60deg lime wedge behind node 0 at 12 o'clock
+    let wheelAccum = 0;
+    let lastWheelAt = 0;
 
     nodes.forEach((node, idx) => {
-      const deg = idx * (360 / count) - 90;
+      const deg = idx * stepDeg - 90;
       const rad = (deg * Math.PI) / 180;
       const x = 155 + Math.cos(rad) * radius;
       const y = 155 + Math.sin(rad) * radius;
@@ -825,13 +952,22 @@
       node.addEventListener("click", () => selectTechLayer(idx));
     });
 
-    function selectTechLayer(idx) {
-      state.activeTechIdx = (idx + count) % count;
-      const layer = TECH_LAYERS[state.activeTechIdx];
+    function selectTechLayer(idx, forcedDir = 0) {
+      const nextIdx = ((idx % count) + count) % count;
+      let stepDelta = forcedDir;
+      if (!stepDelta) {
+        stepDelta = nextIdx - currentIdx;
+        if (stepDelta > count / 2) stepDelta -= count;
+        if (stepDelta < -count / 2) stepDelta += count;
+      }
 
-      nodes.forEach((n, i) => n.classList.toggle("is-active", i === state.activeTechIdx));
-      const rot = state.activeTechIdx * (360 / count) - 30;
-      ring.style.setProperty("--dial-rot", `${rot}deg`);
+      currentIdx = nextIdx;
+      state.activeTechIdx = nextIdx;
+      currentRot += stepDelta * stepDeg;
+
+      const layer = TECH_LAYERS[nextIdx];
+      nodes.forEach((n, i) => n.classList.toggle("is-active", i === nextIdx));
+      ring.style.setProperty("--dial-rot", `${currentRot}deg`);
 
       $("dial-center-tag").textContent = layer.tag;
       $("dial-center-title").textContent = layer.shortTitle;
@@ -848,21 +984,30 @@
         .join("");
     }
 
-    $("dial-prev-btn")?.addEventListener("click", () => selectTechLayer(state.activeTechIdx - 1));
-    $("dial-next-btn")?.addEventListener("click", () => selectTechLayer(state.activeTechIdx + 1));
+    $("dial-prev-btn")?.addEventListener("click", () => selectTechLayer(currentIdx - 1, -1));
+    $("dial-next-btn")?.addEventListener("click", () => selectTechLayer(currentIdx + 1, 1));
 
     shell.addEventListener(
       "wheel",
       (e) => {
-        if (Math.abs(e.deltaY) < 4 && Math.abs(e.deltaX) < 4) return;
+        const rawDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(rawDelta) < 2) return;
         e.preventDefault();
-        const dir = (e.deltaY || e.deltaX) > 0 ? 1 : -1;
-        selectTechLayer(state.activeTechIdx + dir);
+        const now = performance.now();
+        if (now - lastWheelAt > 260) wheelAccum = 0;
+        lastWheelAt = now;
+        wheelAccum += rawDelta;
+        if (Math.abs(wheelAccum) >= 24) {
+          const dir = wheelAccum > 0 ? 1 : -1;
+          wheelAccum = 0;
+          selectTechLayer(currentIdx + dir, dir);
+        }
       },
       { passive: false },
     );
 
-    selectTechLayer(0);
+    ring.style.setProperty("--dial-rot", `${currentRot}deg`);
+    selectTechLayer(0, 0);
   }
 
   /* ==========================================================================
@@ -987,6 +1132,102 @@
     $("tb-mode-link")?.classList.toggle("is-active", mode === "link");
   }
 
+  let explainReqSeq = 0;
+  let autoExplainTimer = null;
+
+  function buildExplainPrompt(analysis) {
+    const verdictWord = verdictLabel(analysis.verdict);
+    const topFindings = (analysis.reasons || [])
+      .slice(0, 3)
+      .map((r) => `${r.title}: ${r.detail}`)
+      .join(" | ");
+    return [
+      `Source: ${analysis.source === "qr" ? "QR Code" : "Web Link"}`,
+      `Verdict: ${verdictWord} (Safety Score: ${analysis.score}/100${analysis.mlAssessment ? `, ML Risk: ${analysis.mlAssessment.scamProbability}%` : ""})`,
+      `Payload Type: ${analysis.payload?.label || "URL"}`,
+      `Content: ${String(analysis.rawContent || "").slice(0, 320)}`,
+      analysis.resolvedUrl && analysis.resolvedUrl !== analysis.payload?.url
+        ? `Redirects To: ${analysis.resolvedUrl.slice(0, 220)}`
+        : "",
+      analysis.repeatScamMatch?.matched ? `Past Scam Match: ${analysis.repeatScamMatch.explanation}` : "",
+      topFindings ? `Detected Findings: ${topFindings}` : "Detected Findings: Clean profile",
+      "",
+      "Explain in 1 to 2 simple, everyday sentences what this opens and whether it is safe, suspicious, or unsafe.",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  async function requestNvidiaExplanation(analysis, { immediate = false } = {}) {
+    if (!analysis || !Engine) return;
+    const summaryEl = $("tb-ai-summary");
+    const badgeEl = $("tb-ai-badge");
+    const btn = $("tb-explain-btn");
+    if (!summaryEl) return;
+
+    const seq = ++explainReqSeq;
+    const fallback = Engine.localSimpleSummary(analysis);
+    const selectedModel = $("tb-nvidia-model")?.value || LINKED_NVIDIA_MODELS[0].id;
+    const customKey = ($("tb-nvidia-key")?.value || "").trim();
+
+    if (immediate) {
+      summaryEl.textContent = fallback;
+    }
+    if (badgeEl) badgeEl.textContent = "NVIDIA AI thinking...";
+    if (btn && immediate) {
+      btn.disabled = true;
+      btn.textContent = "Thinking...";
+    }
+
+    try {
+      const res = await fetch("/api/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: selectedModel,
+          apiKey: customKey || undefined,
+          prompt: buildExplainPrompt(analysis),
+        }),
+      });
+      if (seq !== explainReqSeq) return;
+
+      if (res.ok) {
+        const data = await res.json();
+        if (seq !== explainReqSeq) return;
+        if (data?.ok && data.summary) {
+          summaryEl.textContent = data.summary;
+          if (badgeEl) {
+            const shortModel = (data.model || selectedModel).split("/").pop();
+            badgeEl.textContent = `NVIDIA AI \u2022 ${shortModel}`;
+          }
+          return;
+        }
+      }
+
+      if (customKey) {
+        const direct = await Engine.summarizeScan(analysis, { apiKey: customKey, model: selectedModel });
+        if (seq !== explainReqSeq) return;
+        summaryEl.textContent = direct.summary;
+        if (badgeEl) {
+          badgeEl.textContent = direct.provider === "nvidia_ai" ? "NVIDIA AI" : "Local Summary";
+        }
+        return;
+      }
+
+      summaryEl.textContent = fallback;
+      if (badgeEl) badgeEl.textContent = "Local Summary";
+    } catch {
+      if (seq !== explainReqSeq) return;
+      summaryEl.textContent = fallback;
+      if (badgeEl) badgeEl.textContent = "Local Summary";
+    } finally {
+      if (seq === explainReqSeq && btn) {
+        btn.disabled = false;
+        btn.textContent = "Explain Simply";
+      }
+    }
+  }
+
   function renderAnalysisOutput(analysis) {
     if (!analysis || !Engine) return;
     state.currentAnalysis = analysis;
@@ -1044,9 +1285,15 @@
       : `<li class="reason-item sev-safe"><strong>Clean signal profile</strong><span>Passed all TabScan-ML-v3.0 lexical, hosting, and transport checks.</span></li>`;
 
     $("tb-ai-summary").textContent = Engine.localSimpleSummary(analysis);
+    if ($("tb-ai-badge")) $("tb-ai-badge").textContent = "NVIDIA AI...";
 
     const openBtn = $("tb-open-btn");
     if (openBtn) openBtn.disabled = !getOpenableTarget(analysis);
+
+    if (autoExplainTimer) window.clearTimeout(autoExplainTimer);
+    autoExplainTimer = window.setTimeout(() => {
+      requestNvidiaExplanation(analysis, { immediate: false });
+    }, 140);
   }
 
   function runTestbenchAnalysis() {
@@ -1133,10 +1380,15 @@
     renderVaultReplica();
 
     const modelSel = $("tb-nvidia-model");
-    if (modelSel && Array.isArray(Engine.NVIDIA_MODELS)) {
-      modelSel.innerHTML = Engine.NVIDIA_MODELS.map(
+    if (modelSel) {
+      modelSel.innerHTML = LINKED_NVIDIA_MODELS.map(
         (m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}</option>`,
       ).join("");
+      modelSel.addEventListener("change", () => {
+        if (state.currentAnalysis) {
+          requestNvidiaExplanation(state.currentAnalysis, { immediate: true });
+        }
+      });
     }
 
     document.querySelectorAll("[data-tb-tab]").forEach((btn) => {
@@ -1225,22 +1477,9 @@
         : "Marked safe and updated TabScan's safe memory.";
     });
 
-    $("tb-explain-btn")?.addEventListener("click", async () => {
+    $("tb-explain-btn")?.addEventListener("click", () => {
       if (!state.currentAnalysis) return;
-      const btn = $("tb-explain-btn");
-      btn.disabled = true;
-      btn.textContent = "Explaining...";
-      try {
-        const apiKey = $("tb-nvidia-key")?.value || "";
-        const model = $("tb-nvidia-model")?.value || Engine.NVIDIA_MODELS[0]?.id;
-        const result = await Engine.summarizeScan(state.currentAnalysis, { apiKey, model });
-        $("tb-ai-summary").textContent = result.error
-          ? `${result.summary} (Fallback note: ${result.error})`
-          : result.summary;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Explain Simply";
-      }
+      requestNvidiaExplanation(state.currentAnalysis, { immediate: true });
     });
 
     // Vault tab controls
@@ -1559,9 +1798,137 @@
     selectBrowser("chrome");
   }
 
+  /* ==========================================================================
+     3B. INTERACTIVE "HOW DOES IT WORK EXACTLY?" WALKTHROUGH
+     ========================================================================== */
+  const WALK_SCENARIOS = {
+    bank: {
+      verdictClass: "dangerous",
+      verdictText: "RESULT: UNSAFE (1/100)",
+      scenario: 'Example: Button says "PayPal Security" but links to https://paypa1-account-verify.top/login',
+      preset: "paypal-spoof",
+      steps: [
+        ["STEP 01 \u2022 SPOTS IT", "Watches link & text", "Reads the button text ('PayPal') and the real web address behind it as you browse.", "Anchor mismatch flagged"],
+        ["STEP 02 \u2022 UNWRAPS IT", "Follows any redirects", "Checks if the link bounces through a shortener or sketchy redirect before opening.", "Direct .top host checked"],
+        ["STEP 03 \u2022 SCORES CLUES", "Checks 25+ scam signals", "Spots 'paypa1' (number 1 instead of l), a high-risk .top ending, and login bait words.", "99% scam probability"],
+        ["STEP 04 \u2022 PROTECTS YOU", "Shows red alert & learns", "Pops up a compact warning card with simple words—and remembers this scam pattern.", "Saved to scam memory"],
+      ],
+    },
+    upi: {
+      verdictClass: "caution",
+      verdictText: "RESULT: WARNING (UPI TRAP)",
+      scenario: 'Example: QR code reads upi://pay?pa=refund-support@ybl&pn=Instant%20Cashback&am=4999',
+      preset: "upi-scam",
+      steps: [
+        ["STEP 01 \u2022 DECODES QR", "Reads payment QR matrix", "Automatically extracts the hidden upi:// payment link from the image on screen.", "UPI payment detected"],
+        ["STEP 02 \u2022 READS FIELDS", "Pulls out receiver & amount", "Unpacks who receives the money ('Instant Cashback'), VPA ID, and exact amount (4999 INR).", "Fields surfaced clearly"],
+        ["STEP 03 \u2022 SPOTS TRAP", "Checks cashback/prize bait", "Flags 'Cashback' and 'Claim Prize' wording—receiving money never requires approving a pay QR.", "Payment lure detected"],
+        ["STEP 04 \u2022 WARNS YOU", "Explains in simple words", "Shows the exact receiver and amount on screen so you don't accidentally send money.", "Plain-English summary"],
+      ],
+    },
+    wifi: {
+      verdictClass: "caution",
+      verdictText: "RESULT: SUSPICIOUS WI-FI",
+      scenario: 'Example: QR sticker reads WIFI:T:nopass;S:Airport_Free_WiFi;;',
+      preset: "wifi-open",
+      steps: [
+        ["STEP 01 \u2022 DECODES QR", "Reads Wi-Fi config QR", "Decodes the WIFI: string automatically from a webpage image or printed photo.", "Wi-Fi payload parsed"],
+        ["STEP 02 \u2022 READS SETTINGS", "Extracts network & security", "Checks network name ('Airport_Free_WiFi') and encryption type ('Open / Unencrypted').", "Encryption: NONE"],
+        ["STEP 03 \u2022 CHECKS RISK", "Flags open hotspot risk", "Unencrypted Wi-Fi lets nearby strangers snoop on traffic or set up fake 'evil-twin' hotspots.", "Public trap flagged"],
+        ["STEP 04 \u2022 ADVISES YOU", "Caution card shown", "Warns you clearly before your device joins an unencrypted network automatically.", "Logged to local vault"],
+      ],
+    },
+    camera: {
+      verdictClass: "safe",
+      verdictText: "WORKS ON CAMERA & PHOTOS",
+      scenario: "Example: Pointing your webcam at a cafe menu, event poster, or uploading a dark-mode QR screenshot",
+      tab: "camera",
+      steps: [
+        ["STEP 01 \u2022 CAPTURES FRAME", "Webcam or photo upload", "Click 'Camera QR' in TabScan or upload any screenshot—even inverted white-on-black QRs.", "16px quiet-zone added"],
+        ["STEP 02 \u2022 DUAL DECODE", "Reads tricky QR prints", "Uses built-in BarcodeDetector plus jsQR fallback locally inside your browser.", "Decoded 100% locally"],
+        ["STEP 03 \u2022 FULL CHECK", "Runs all 25+ safety clues", "Checks final destination, brand spoofing, malware feeds, and past scam fingerprints.", "Trust score 0\u2013100"],
+        ["STEP 04 \u2022 ONE-CLICK OPEN", "Open safely when ready", "Displays what the QR opens in plain English with an Open button and safety prompt if risky.", "Saved to 500 MB log"],
+      ],
+    },
+    safe: {
+      verdictClass: "safe",
+      verdictText: "RESULT: SAFE (99/100)",
+      scenario: "Example: Visiting or scanning https://www.google.com/ during everyday browsing",
+      preset: "safe-google",
+      steps: [
+        ["STEP 01 \u2022 SPOTS IT", "Watches quietly", "Checks the visible link or QR code automatically in the background.", "URL parsed cleanly"],
+        ["STEP 02 \u2022 VERIFIES TRUST", "Confirms HTTPS & domain", "Verifies clean HTTPS, authentic domain, and zero deceptive tricks.", "Verified domain match"],
+        ["STEP 03 \u2022 STAYS SILENT", "Zero distracting popups", "Because the score is Safe (76\u2013100), TabScan shows nothing on your webpage.", "0 screen interruptions"],
+        ["STEP 04 \u2022 LOGS & LEARNS", "Saved quietly in popup", "Records the safe visit in your 500 MB local history and strengthens safe learning baselines.", "Baseline updated"],
+      ],
+    },
+  };
+
+  function initWalkthrough() {
+    const grid = $("walk-steps-grid");
+    if (!grid) return;
+
+    const pill = $("walk-verdict-pill");
+    const scenarioText = $("walk-scenario-text");
+    const tryLink = $("walk-try-link");
+    const tabs = Array.from(document.querySelectorAll(".walk-tab-btn[data-walk-key]"));
+    let activeKey = "bank";
+
+    function renderWalk(key) {
+      const data = WALK_SCENARIOS[key] || WALK_SCENARIOS.bank;
+      activeKey = key;
+      tabs.forEach((btn) => btn.classList.toggle("is-active", btn.dataset.walkKey === key));
+
+      if (pill) {
+        pill.className = `verdict-pill ${data.verdictClass}`;
+        pill.textContent = data.verdictText;
+      }
+      if (scenarioText) scenarioText.textContent = data.scenario;
+
+      grid.innerHTML = data.steps
+        .map(
+          ([num, title, desc, out]) => `
+            <article class="walk-step-card">
+              <div>
+                <div class="walk-step-num">${escapeHtml(num)}</div>
+                <h4>${escapeHtml(title)}</h4>
+                <p style="margin-top:8px;">${escapeHtml(desc)}</p>
+              </div>
+              <div class="walk-step-out">${escapeHtml(out)}</div>
+            </article>
+          `,
+        )
+        .join("");
+    }
+
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => renderWalk(btn.dataset.walkKey));
+    });
+
+    tryLink?.addEventListener("click", (e) => {
+      const data = WALK_SCENARIOS[activeKey];
+      if (!data) return;
+      e.preventDefault();
+      if (data.tab) {
+        switchTestbenchTab(data.tab);
+      } else if (data.preset && PRESETS[data.preset]) {
+        const p = PRESETS[data.preset];
+        switchTestbenchTab("analyzer");
+        setSandboxMode(p.mode);
+        if ($("tb-payload-input")) $("tb-payload-input").value = p.payload;
+        if ($("tb-anchor-input")) $("tb-anchor-input").value = p.anchor || "";
+        runTestbenchAnalysis();
+      }
+      $("testbench")?.scrollIntoView({ behavior: "smooth" });
+    });
+
+    renderWalk("bank");
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initGlobalChrome();
     initHeroCircularWheel();
+    initWalkthrough();
     initStickyFeatures();
     initTechDial();
     initTestbench();

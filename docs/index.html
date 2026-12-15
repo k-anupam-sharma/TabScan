@@ -12,6 +12,16 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body data-page="home">
+  <!-- Continuous Top-to-Bottom Parallax Backdrop Field -->
+  <div class="continuous-parallax-field" aria-hidden="true">
+    <div id="cp-orb-1" class="cp-orb cp-orb-sky-a"></div>
+    <div id="cp-orb-2" class="cp-orb cp-orb-lime-a"></div>
+    <div id="cp-orb-3" class="cp-orb cp-orb-sky-b"></div>
+    <div id="cp-orb-4" class="cp-orb cp-orb-lime-b"></div>
+    <div id="cp-ring-1" class="cp-ring cp-ring-a"></div>
+    <div id="cp-ring-2" class="cp-ring cp-ring-b"></div>
+  </div>
+
   <!-- Scroll progress rail -->
   <div class="scroll-progress-track" aria-hidden="true">
     <div id="scroll-progress" class="scroll-progress-bar"></div>
@@ -33,8 +43,9 @@
       </a>
       <nav class="sticky-links" aria-label="Section Navigation">
         <a href="#overview">Why TabScan</a>
+        <a href="#capabilities">What It Does</a>
         <a href="#features">Features</a>
-        <a href="#tech-stack">How It Works</a>
+        <a href="#tech-stack">Tech Stack</a>
         <a href="#testbench">Try It</a>
         <a href="./downloads.html">Download</a>
       </nav>
@@ -54,8 +65,9 @@
       <nav class="mobile-drawer-links">
         <a href="#top">Home</a>
         <a href="#overview">Why TabScan</a>
+        <a href="#capabilities">What It Does</a>
         <a href="#features">Features</a>
-        <a href="#tech-stack">How It Works</a>
+        <a href="#tech-stack">Tech Stack</a>
         <a href="#testbench">Try It Live</a>
         <a href="./downloads.html">Download Extension</a>
       </nav>
@@ -92,11 +104,12 @@
             </a>
 
             <nav class="hero-nav-links" aria-label="Primary Navigation">
-              <a href="#top" class="is-active">Home</a>
+              <a href="#overview">Why TabScan</a>
+              <a href="#capabilities">What It Does</a>
               <a href="#features">Features</a>
-              <a href="#tech-stack">How It Works</a>
+              <a href="#tech-stack">Tech Stack</a>
               <a href="#testbench">Try It</a>
-              <a href="./downloads.html">Downloads</a>
+              <a href="./downloads.html">Download</a>
             </nav>
 
             <div style="display:flex;align-items:center;gap:10px;">
@@ -111,7 +124,7 @@
             </div>
           </header>
 
-          <div class="hero-copy">
+          <div class="hero-copy" data-px-y="0.16" data-px-scale="0.04">
             <div class="hero-kicker">
               <span class="hero-kicker-dot" aria-hidden="true"></span>
               <span>FREE BROWSER EXTENSION &bull; PRIVATE &amp; AUTOMATIC</span>
@@ -147,7 +160,7 @@
           </div>
 
           <!-- DYNAMIC & INTERACTIVE AUTO-SCROLLING 3D CIRCULAR WHEEL (14 Cards) -->
-          <div class="wheel-stage-shell">
+          <div class="wheel-stage-shell" data-px-y="-0.08">
             <div
               id="hero-wheel-stage"
               class="wheel-stage"
@@ -457,11 +470,11 @@
          ====================================================================== -->
     <section id="overview" class="section">
       <div class="container">
-        <div class="editorial-head reveal">
+        <div class="editorial-head reveal" data-px-y="0.1">
           <div class="eyebrow">Why TabScan</div>
           <h2 class="editorial-title">
             A quiet helper that checks
-            <span class="inline-pill sky" aria-hidden="true">
+            <span class="inline-pill sky" data-px-rot="0.35" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                 <circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>
               </svg>
@@ -469,7 +482,7 @@
             every link
             <span class="muted-line">
               and warns you
-              <span class="inline-pill lime" aria-hidden="true">
+              <span class="inline-pill lime" data-px-rot="-0.35" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                   <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
                 </svg>
@@ -480,7 +493,7 @@
         </div>
 
         <div class="bento-grid">
-          <div class="bento-card bento-sky reveal">
+          <div class="bento-card bento-sky reveal" data-px-y="0.14">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span class="mono" style="font-size:0.78rem;font-weight:700;letter-spacing:0.06em;">SMART CHECKS</span>
               <span style="width:36px;height:36px;border-radius:11px;background:#fff;color:#0270ce;display:grid;place-items:center;font-weight:800;">25+</span>
@@ -493,7 +506,7 @@
             </div>
           </div>
 
-          <div class="bento-card bento-soft reveal">
+          <div class="bento-card bento-soft reveal" data-px-y="-0.1">
             <div>
               <div style="font-size:0.84rem;font-weight:600;color:var(--muted);">Privacy first</div>
               <div class="bento-stat" style="margin-top:8px;" data-count-to="100" data-count-suffix="%">100%</div>
@@ -509,7 +522,7 @@
             </p>
           </div>
 
-          <div class="bento-right-col reveal">
+          <div class="bento-right-col reveal" data-px-y="0.18">
             <div class="bento-card bento-lime">
               <div>
                 <div style="font-size:0.82rem;font-weight:700;">Local Scan History</div>
@@ -530,9 +543,143 @@
     </section>
 
     <!-- ======================================================================
+         WHAT TABSCAN CAN DO, MAIN BENEFITS & HOW IT WORKS EXACTLY
+         ====================================================================== -->
+    <section id="capabilities" class="section section-soft">
+      <div class="container">
+        <div class="reveal" data-px-y="0.06">
+          <div class="eyebrow">What TabScan Does</div>
+          <h2 class="section-title">What can TabScan do for you?<br />And how does it work?</h2>
+          <p class="section-sub">
+            QR codes and shortened links hide where they actually go. TabScan reads them before you open anything—giving you clear benefits without getting in your way.
+          </p>
+        </div>
+
+        <!-- Main Benefits Row -->
+        <div class="benefits-row">
+          <div class="benefit-pill-card is-accent reveal" data-px-y="0.1">
+            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--sky-deep);">BENEFIT 01</span>
+            <h3>Zero popup clutter</h3>
+            <p>Safe websites stay completely quiet. Warnings appear only when a link or QR looks risky.</p>
+          </div>
+
+          <div class="benefit-pill-card reveal" data-px-y="-0.08">
+            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--safe);">BENEFIT 02</span>
+            <h3>Stops scams before you click</h3>
+            <p>Spots fake bank pages, payment traps, and sketchy downloads before you type a password or pay.</p>
+          </div>
+
+          <div class="benefit-pill-card is-lime reveal" data-px-y="0.1">
+            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--obsidian);">BENEFIT 03</span>
+            <h3>Simple everyday English</h3>
+            <p>Tells you what a QR opens in 1&ndash;2 clear sentences—no confusing security codes or tech jargon.</p>
+          </div>
+
+          <div class="benefit-pill-card reveal" data-px-y="-0.08">
+            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--muted);">BENEFIT 04</span>
+            <h3>Stays 100% private</h3>
+            <p>All QR reading, scam scoring, and 500 MB scan history stay right on your own computer.</p>
+          </div>
+        </div>
+
+        <!-- What Else Can TabScan Do? -->
+        <div class="cap-section-subhead reveal">
+          <h3>Beyond links &amp; QRs: 6 things TabScan does automatically</h3>
+          <span class="mono" style="font-size:0.74rem;color:var(--muted);">ALL BUILT INTO ONE EXTENSION</span>
+        </div>
+
+        <div class="cap-grid">
+          <article class="cap-card reveal" data-px-y="0.08">
+            <div class="cap-card-top">
+              <span class="cap-num">01</span>
+              <span class="cap-tag">WEBPAGES</span>
+            </div>
+            <h4>Reads QRs inside images &amp; graphics</h4>
+            <p>Spots QR codes in photos, canvases, SVG icons, and links while you scroll—even checking links when you hover over them.</p>
+          </article>
+
+          <article class="cap-card reveal" data-px-y="-0.08">
+            <div class="cap-card-top">
+              <span class="cap-num">02</span>
+              <span class="cap-tag">SHORT LINKS</span>
+            </div>
+            <h4>Unwraps hidden redirects</h4>
+            <p>Follows shortened URLs like <code>bit.ly</code> behind the scenes to inspect the real final destination before you ever visit it.</p>
+          </article>
+
+          <article class="cap-card reveal" data-px-y="0.08">
+            <div class="cap-card-top">
+              <span class="cap-num">03</span>
+              <span class="cap-tag">PAYMENTS &amp; WI-FI</span>
+            </div>
+            <h4>Checks UPI, crypto &amp; Wi-Fi QRs</h4>
+            <p>Shows exact receiver name and amount on payment QRs, flags fake prize/cashback traps, and warns on unencrypted public Wi-Fi QRs.</p>
+          </article>
+
+          <article class="cap-card reveal" data-px-y="-0.08">
+            <div class="cap-card-top">
+              <span class="cap-num">04</span>
+              <span class="cap-tag">HIDDEN TRICKS</span>
+            </div>
+            <h4>Blocks script, SMS &amp; contact traps</h4>
+            <p>Immediately blocks QRs hiding browser code (<code>javascript:</code>), unsolicited SMS/OTP triggers, and links tucked inside contact cards.</p>
+          </article>
+
+          <article class="cap-card reveal" data-px-y="0.08">
+            <div class="cap-card-top">
+              <span class="cap-num">05</span>
+              <span class="cap-tag">CAMERA &amp; PHOTOS</span>
+            </div>
+            <h4>Scans physical QRs via webcam</h4>
+            <p>Open the built-in Camera Scanner to check printed posters, flyers, and restaurant menus, or upload any QR screenshot (even inverted dark ones).</p>
+          </article>
+
+          <article class="cap-card reveal" data-px-y="-0.08">
+            <div class="cap-card-top">
+              <span class="cap-num">06</span>
+              <span class="cap-tag">MEMORY &amp; BACKUP</span>
+            </div>
+            <h4>Learns scams &amp; exports history</h4>
+            <p>Remembers scam patterns across new domains, lets you trust favorite sites, and exports your full history anytime as a <code>.ZIP</code> or <code>.JSON</code>.</p>
+          </article>
+        </div>
+
+        <!-- Interactive 4-Step "How Does It Work Exactly?" Walkthrough -->
+        <div class="walkthrough-shell reveal" data-px-tilt="2.0">
+          <div class="walkthrough-head">
+            <div>
+              <span class="mono" style="font-size:0.72rem;color:#d8ff54;letter-spacing:0.1em;">HOW DOES IT WORK EXACTLY?</span>
+              <h3 style="font-size:1.7rem;margin-top:6px;">Follow one scan from start to finish</h3>
+            </div>
+            <span id="walk-verdict-pill" class="verdict-pill dangerous">RESULT: UNSAFE</span>
+          </div>
+
+          <div class="walk-tabs" role="tablist" aria-label="Choose a real-life example">
+            <button type="button" class="walk-tab-btn is-active" data-walk-key="bank">Fake Bank Link</button>
+            <button type="button" class="walk-tab-btn" data-walk-key="upi">Prize Cashback UPI QR</button>
+            <button type="button" class="walk-tab-btn" data-walk-key="wifi">Free Airport Wi-Fi QR</button>
+            <button type="button" class="walk-tab-btn" data-walk-key="camera">Poster QR via Webcam</button>
+            <button type="button" class="walk-tab-btn" data-walk-key="safe">Normal Safe Website</button>
+          </div>
+
+          <div class="walk-scenario-bar">
+            <span id="walk-scenario-text" class="mono" style="font-size:0.76rem;color:#e2e8f0;">
+              Example: Link says "PayPal Security" but opens https://paypa1-account-verify.top/login
+            </span>
+            <a href="#testbench" id="walk-try-link" class="btn-pill btn-lime sm">
+              <span>Test This Example Live &rarr;</span>
+            </a>
+          </div>
+
+          <div id="walk-steps-grid" class="walk-steps-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
          FEATURES SECTION — STICKY SCROLL SHOWCASE
          ====================================================================== -->
-    <section id="features" class="section section-soft">
+    <section id="features" class="section">
       <div class="container">
         <div class="reveal">
           <div class="eyebrow">Features</div>
@@ -544,7 +691,7 @@
 
         <div class="sticky-features-layout">
           <div class="sticky-stage-col">
-            <div class="device-frame">
+            <div class="device-frame" data-px-tilt="3.2">
               <div class="device-topbar">
                 <span class="traffic-dots" aria-hidden="true"><span></span><span></span><span></span></span>
                 <div id="stage-url-bar" class="browser-url-bar">https://event-poster.example/checkin</div>
@@ -569,7 +716,7 @@
             </div>
           </div>
 
-          <div class="feature-chapters">
+          <div class="feature-chapters" data-px-y="-0.08">
             <article class="feature-chapter is-active" data-feature-step="0">
               <div class="chapter-top">
                 <span class="chapter-num">01 / AUTO SCAN</span>
@@ -629,7 +776,7 @@
 
         <!-- Simple 3-Card Highlight Row -->
         <div class="feature-cards-grid">
-          <div class="feature-mini-card reveal">
+          <div class="feature-mini-card reveal" data-px-y="0.12">
             <div class="icon-box">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                 <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM19 19h2v2h-2zM14 20h3"/>
@@ -639,7 +786,7 @@
             <p>Even works on inverted dark-mode QR codes and blurry screenshots uploaded from your computer.</p>
           </div>
 
-          <div class="feature-mini-card reveal">
+          <div class="feature-mini-card reveal" data-px-y="-0.1">
             <div class="icon-box lime">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                 <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/>
@@ -649,7 +796,7 @@
             <p>Explains why a QR or link looks unsafe in one simple sentence—and optionally connects to NVIDIA AI with your own key.</p>
           </div>
 
-          <div class="feature-mini-card reveal">
+          <div class="feature-mini-card reveal" data-px-y="0.14">
             <div class="icon-box dark">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                 <path d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/>
@@ -665,7 +812,7 @@
     <!-- ======================================================================
          TECH STACK SECTION — SIMPLE OUTSIDE, SMART INSIDE
          ====================================================================== -->
-    <section id="tech-stack" class="section">
+    <section id="tech-stack" class="section section-soft">
       <div class="container">
         <div class="reveal">
           <div class="eyebrow">How It Works &amp; Tech Stack</div>
@@ -676,7 +823,7 @@
         </div>
 
         <div class="tech-dial-grid">
-          <div class="dial-panel reveal" id="tech-dial-panel">
+          <div class="dial-panel reveal" id="tech-dial-panel" data-px-y="0.12">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span class="mono" style="font-size:0.72rem;color:#94a3b8;">TECH STACK DIAL</span>
               <span class="mono" style="font-size:0.72rem;color:#d8ff54;">CLICK OR SCROLL</span>
@@ -704,7 +851,7 @@
             </div>
           </div>
 
-          <div class="tech-detail-card reveal" id="tech-detail-card">
+          <div class="tech-detail-card reveal" id="tech-detail-card" data-px-y="-0.1">
             <div class="tech-detail-head">
               <span class="tech-layer-badge" id="tech-layer-badge">PART 01 &bull; BROWSER ADD-ON</span>
               <span class="mono" style="font-size:0.74rem;color:var(--muted);" id="tech-layer-file">Manifest V3</span>
@@ -728,7 +875,7 @@
         </div>
 
         <!-- What TabScan Can Read -->
-        <div class="payload-strip reveal">
+        <div class="payload-strip reveal" data-px-y="0.08">
           <div class="payload-chip-card">
             <code>Websites &amp; Links</code>
             <h5>Phishing &amp; Spoofs</h5>
@@ -756,7 +903,7 @@
     <!-- ======================================================================
          INTEGRATED LIVE TESTBENCH
          ====================================================================== -->
-    <section id="testbench" class="section section-soft">
+    <section id="testbench" class="section">
       <div class="container">
         <div class="reveal">
           <div class="eyebrow">Interactive Testbench</div>
@@ -766,7 +913,7 @@
           </p>
         </div>
 
-        <div class="testbench-shell reveal">
+        <div class="testbench-shell reveal" data-px-tilt="2.2">
           <div class="testbench-tabs">
             <div class="tab-group" role="tablist" aria-label="Testbench Modes">
               <button type="button" class="tab-btn is-active" data-tb-tab="analyzer" role="tab" aria-selected="true">Test Link or QR</button>
@@ -853,13 +1000,16 @@
 
                 <div style="margin-top:16px;padding:12px 14px;border-radius:14px;background:#ffffff;border:1px solid var(--border-subtle);">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                    <span class="tb-label" style="margin:0;">Simple Explanation</span>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <span class="tb-label" style="margin:0;">Simple Explanation</span>
+                      <span id="tb-ai-badge" class="testbench-status-chip" style="font-size:0.66rem;padding:2px 9px;">NVIDIA AI Ready</span>
+                    </div>
                     <button id="tb-explain-btn" type="button" class="tb-btn" style="padding:4px 11px;font-size:0.7rem;">Explain Simply</button>
                   </div>
                   <p id="tb-ai-summary" style="font-size:0.84rem;color:var(--ink-2);margin-top:6px;"></p>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
-                    <select id="tb-nvidia-model" class="tb-select" aria-label="Optional NVIDIA AI Model"></select>
-                    <input id="tb-nvidia-key" type="password" class="tb-input" placeholder="Optional NVIDIA API key" aria-label="Optional NVIDIA API Key" />
+                    <select id="tb-nvidia-model" class="tb-select" aria-label="Linked NVIDIA AI Model"></select>
+                    <input id="tb-nvidia-key" type="password" class="tb-input" placeholder="Linked server key active (or paste custom)" aria-label="Optional Custom NVIDIA API Key" />
                   </div>
                 </div>
 
@@ -957,7 +1107,7 @@
          ====================================================================== -->
     <section id="downloads-preview" class="section">
       <div class="container">
-        <div class="cta-sky-banner reveal">
+        <div class="cta-sky-banner reveal" data-px-y="-0.14" data-px-tilt="2.6">
           <div class="eyebrow" style="color:#ffffff;justify-content:center;">
             <span>Free Download &bull; Version 1.4.0</span>
           </div>
@@ -999,8 +1149,9 @@
       </a>
       <div class="footer-links">
         <a href="#overview">Why TabScan</a>
+        <a href="#capabilities">What It Does</a>
         <a href="#features">Features</a>
-        <a href="#tech-stack">How It Works</a>
+        <a href="#tech-stack">Tech Stack</a>
         <a href="#testbench">Try It</a>
         <a href="./downloads.html">Downloads</a>
       </div>

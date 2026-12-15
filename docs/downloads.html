@@ -12,6 +12,15 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body data-page="downloads">
+  <div class="continuous-parallax-field" aria-hidden="true">
+    <div id="cp-orb-1" class="cp-orb cp-orb-sky-a"></div>
+    <div id="cp-orb-2" class="cp-orb cp-orb-lime-a"></div>
+    <div id="cp-orb-3" class="cp-orb cp-orb-sky-b"></div>
+    <div id="cp-orb-4" class="cp-orb cp-orb-lime-b"></div>
+    <div id="cp-ring-1" class="cp-ring cp-ring-a"></div>
+    <div id="cp-ring-2" class="cp-ring cp-ring-b"></div>
+  </div>
+
   <div class="scroll-progress-track" aria-hidden="true">
     <div id="scroll-progress" class="scroll-progress-bar"></div>
   </div>
@@ -31,11 +40,12 @@
         <span id="nav-depth-pill" class="nav-depth-pill">Downloads</span>
       </a>
       <nav class="sticky-links" aria-label="Page Navigation">
-        <a href="./index.html">Home</a>
+        <a href="./index.html#overview">Why TabScan</a>
+        <a href="./index.html#capabilities">What It Does</a>
         <a href="./index.html#features">Features</a>
         <a href="./index.html#tech-stack">Tech Stack</a>
-        <a href="./index.html#testbench">Testbench</a>
-        <a href="./downloads.html" class="is-active">Downloads</a>
+        <a href="./index.html#testbench">Try It</a>
+        <a href="./downloads.html" class="is-active">Download</a>
       </nav>
       <a class="btn-pill btn-lime sm" data-magnetic href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip">
         <span>Download .ZIP</span>
@@ -51,11 +61,12 @@
         <button id="mobile-menu-close" type="button" class="wheel-ctrl-btn dark" aria-label="Close navigation">&times;</button>
       </div>
       <nav class="mobile-drawer-links">
-        <a href="./index.html">Home</a>
+        <a href="./index.html#overview">Why TabScan</a>
+        <a href="./index.html#capabilities">What It Does</a>
         <a href="./index.html#features">Features</a>
         <a href="./index.html#tech-stack">Tech Stack</a>
-        <a href="./index.html#testbench">Live Testbench</a>
-        <a href="./downloads.html">Browser Downloads</a>
+        <a href="./index.html#testbench">Try It</a>
+        <a href="./downloads.html">Download</a>
       </nav>
       <a href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip" class="btn-pill btn-lime" style="width:100%;margin-top:16px;">
         <span>Download Extension .ZIP</span>
@@ -89,11 +100,12 @@
             </a>
 
             <nav class="hero-nav-links" aria-label="Primary Navigation">
-              <a href="./index.html">Home</a>
+              <a href="./index.html#overview">Why TabScan</a>
+              <a href="./index.html#capabilities">What It Does</a>
               <a href="./index.html#features">Features</a>
               <a href="./index.html#tech-stack">Tech Stack</a>
-              <a href="./index.html#testbench">Testbench</a>
-              <a href="./downloads.html" class="is-active">Downloads</a>
+              <a href="./index.html#testbench">Try It</a>
+              <a href="./downloads.html" class="is-active">Download</a>
             </nav>
 
             <div style="display:flex;align-items:center;gap:10px;">
@@ -108,7 +120,7 @@
             </div>
           </header>
 
-          <div class="hero-copy" style="margin-bottom:0;">
+          <div class="hero-copy" data-px-y="0.14" data-px-scale="0.04" style="margin-bottom:0;">
             <div class="hero-kicker">
               <span class="hero-kicker-dot" aria-hidden="true"></span>
               <span>VERSION 1.4.0 &bull; FREE EXTENSION &bull; ALL CHROMIUM BROWSERS</span>
@@ -157,7 +169,7 @@
 
         <div class="browsers-grid">
           <!-- Google Chrome -->
-          <article class="browser-card is-selected reveal" data-browser-card="chrome">
+          <article class="browser-card is-selected reveal" data-browser-card="chrome" data-px-y="0.1">
             <div>
               <div class="browser-card-head">
                 <div class="browser-brand">
@@ -192,7 +204,7 @@
           </article>
 
           <!-- Brave Browser -->
-          <article class="browser-card reveal" data-browser-card="brave">
+          <article class="browser-card reveal" data-browser-card="brave" data-px-y="-0.08">
             <div>
               <div class="browser-card-head">
                 <div class="browser-brand">
@@ -226,7 +238,7 @@
           </article>
 
           <!-- Microsoft Edge -->
-          <article class="browser-card reveal" data-browser-card="edge">
+          <article class="browser-card reveal" data-browser-card="edge" data-px-y="0.1">
             <div>
               <div class="browser-card-head">
                 <div class="browser-brand">
@@ -260,7 +272,7 @@
           </article>
 
           <!-- Arc Browser -->
-          <article class="browser-card reveal" data-browser-card="arc">
+          <article class="browser-card reveal" data-browser-card="arc" data-px-y="-0.08">
             <div>
               <div class="browser-card-head">
                 <div class="browser-brand">
@@ -294,7 +306,7 @@
           </article>
 
           <!-- Opera / Opera GX -->
-          <article class="browser-card reveal" data-browser-card="opera">
+          <article class="browser-card reveal" data-browser-card="opera" data-px-y="0.1">
             <div>
               <div class="browser-card-head">
                 <div class="browser-brand">
@@ -327,7 +339,7 @@
           </article>
 
           <!-- Vivaldi -->
-          <article class="browser-card reveal" data-browser-card="vivaldi">
+          <article class="browser-card reveal" data-browser-card="vivaldi" data-px-y="-0.08">
             <div>
               <div class="browser-card-head">
                 <div class="browser-brand">
@@ -361,7 +373,7 @@
         </div>
 
         <!-- Interactive Guided Installer Panel -->
-        <div class="install-guide-box reveal" id="install-guide-box">
+        <div class="install-guide-box reveal" id="install-guide-box" data-px-y="-0.1" data-px-tilt="2.2">
           <div>
             <span class="stage-step-tag" id="guide-browser-tag">GUIDED INSTALL &bull; GOOGLE CHROME</span>
             <h3 style="font-size:1.9rem;margin-top:12px;" id="guide-browser-title">Installing TabScan in Google Chrome</h3>

@@ -67,6 +67,88 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
+  position: relative;
+}
+
+/* Continuous Top-to-Bottom Atmospheric Parallax Field */
+.continuous-parallax-field {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.cp-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(78px);
+  will-change: transform;
+}
+
+.cp-orb-sky-a {
+  width: 520px;
+  height: 520px;
+  top: 18%;
+  left: -140px;
+  background: radial-gradient(circle, rgba(12, 136, 240, 0.14), transparent 72%);
+}
+
+.cp-orb-lime-a {
+  width: 460px;
+  height: 460px;
+  top: 38%;
+  right: -130px;
+  background: radial-gradient(circle, rgba(216, 255, 84, 0.24), transparent 72%);
+}
+
+.cp-orb-sky-b {
+  width: 560px;
+  height: 560px;
+  top: 66%;
+  left: 16%;
+  background: radial-gradient(circle, rgba(73, 183, 255, 0.14), transparent 72%);
+}
+
+.cp-orb-lime-b {
+  width: 420px;
+  height: 420px;
+  bottom: -80px;
+  right: 12%;
+  background: radial-gradient(circle, rgba(216, 255, 84, 0.2), transparent 72%);
+}
+
+.cp-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px dashed rgba(12, 136, 240, 0.16);
+  will-change: transform;
+}
+
+.cp-ring-a {
+  width: 440px;
+  height: 440px;
+  top: 26%;
+  right: -150px;
+}
+
+.cp-ring-b {
+  width: 360px;
+  height: 360px;
+  top: 72%;
+  left: -130px;
+  border-color: rgba(140, 184, 0, 0.2);
+}
+
+main,
+.ticker-band,
+.site-footer {
+  position: relative;
+  z-index: 2;
+}
+
+[data-px] {
+  will-change: transform;
 }
 
 h1,
@@ -248,7 +330,8 @@ canvas {
 }
 
 .section-soft {
-  background: var(--bg-soft);
+  background: rgba(245, 247, 250, 0.82);
+  backdrop-filter: blur(2px);
 }
 
 .eyebrow {
@@ -522,16 +605,16 @@ canvas {
 .hero-nav-links {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 20px;
 }
 
 .hero-nav-links a {
   font-family: var(--font-display);
   font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.88);
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
   transition: color 0.18s ease, opacity 0.18s ease;
 }
 
@@ -1349,12 +1432,48 @@ canvas {
 
 .stage-body {
   margin: 18px 0;
-  transition: opacity 0.26s ease, transform 0.26s ease;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  min-height: 215px;
+  position: relative;
 }
 
-.stage-body.is-switching {
+.stage-scene {
+  grid-area: 1 / 1;
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(26px) scale(0.96);
+  filter: blur(4px);
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+  transition:
+    opacity 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.54s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.4s ease;
+}
+
+.stage-scene.is-above {
+  opacity: 0;
+  transform: translateY(-26px) scale(0.96);
+  filter: blur(4px);
+}
+
+.stage-scene.is-below {
+  opacity: 0;
+  transform: translateY(26px) scale(0.96);
+  filter: blur(4px);
+}
+
+.stage-scene.is-active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0px);
+  pointer-events: auto;
+}
+
+.stage-step-tag,
+.stage-viewport .verdict-pill {
+  transition: background 0.28s ease, color 0.28s ease, border-color 0.28s ease;
 }
 
 .hud-sim-card {
@@ -2373,6 +2492,224 @@ canvas {
 }
 
 /* ==========================================================================
+   WHAT TABSCAN DOES, BENEFITS & INTERACTIVE HOW-IT-WORKS WALKTHROUGH
+   ========================================================================== */
+
+.benefits-row {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.benefit-pill-card {
+  border-radius: 20px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 12px 30px -22px rgba(11, 17, 23, 0.16);
+}
+
+.benefit-pill-card.is-accent {
+  background: linear-gradient(160deg, #eff8ff 0%, #ffffff 100%);
+  border-color: rgba(12, 136, 240, 0.24);
+}
+
+.benefit-pill-card.is-lime {
+  background: linear-gradient(160deg, #f3ffbe 0%, #e7ff87 100%);
+  border-color: rgba(140, 184, 0, 0.28);
+}
+
+.benefit-pill-card h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-top: 10px;
+}
+
+.benefit-pill-card p {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.cap-section-subhead {
+  margin-top: 46px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cap-section-subhead h3 {
+  font-size: 1.55rem;
+  font-weight: 700;
+}
+
+.cap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cap-card {
+  border-radius: 22px;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+.cap-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-soft);
+  border-color: rgba(12, 136, 240, 0.28);
+}
+
+.cap-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cap-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--sky-deep);
+  background: #eaf4ff;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.cap-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.cap-card h4 {
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin-top: 12px;
+}
+
+.cap-card p {
+  font-size: 0.86rem;
+  color: var(--muted);
+  margin-top: 7px;
+  line-height: 1.52;
+}
+
+.walkthrough-shell {
+  margin-top: 42px;
+  border-radius: 28px;
+  background: var(--obsidian);
+  color: #ffffff;
+  padding: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 34px 76px -30px rgba(11, 17, 23, 0.5);
+}
+
+.walkthrough-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.walk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.walk-tab-btn {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  border-radius: 999px;
+  padding: 8px 15px;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.walk-tab-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.walk-tab-btn.is-active {
+  background: var(--lime);
+  color: var(--obsidian);
+  border-color: var(--lime);
+}
+
+.walk-scenario-bar {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.walk-steps-grid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.walk-step-card {
+  border-radius: 18px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.walk-step-num {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--lime);
+}
+
+.walk-step-card h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 4px;
+}
+
+.walk-step-card p {
+  font-size: 0.82rem;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+
+.walk-step-out {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: #93c5fd;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* ==========================================================================
    SKY CTA BANNER & FOOTER
    ========================================================================== */
 
@@ -2453,11 +2790,14 @@ canvas {
   }
 
   .feature-cards-grid,
-  .browsers-grid {
+  .browsers-grid,
+  .cap-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .payload-strip {
+  .payload-strip,
+  .benefits-row,
+  .walk-steps-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -2493,7 +2833,10 @@ canvas {
   .browsers-grid,
   .payload-strip,
   .tech-specs-grid,
-  .vault-stats-row {
+  .vault-stats-row,
+  .benefits-row,
+  .cap-grid,
+  .walk-steps-grid {
     grid-template-columns: 1fr;
   }
 
@@ -2505,6 +2848,10 @@ canvas {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .continuous-parallax-field {
+    display: none;
   }
 
   .word-reveal {
