@@ -1176,20 +1176,52 @@ canvas {
 }
 
 /* ==========================================================================
-   TINYPOD-STYLE STICKY SCROLL-DRIVEN FEATURES SHOWCASE
+   TINYPOD-STYLE PINNED STICKY SCROLL-DRIVEN FEATURES SHOWCASE
    ========================================================================== */
+
+.features-pin-track {
+  position: relative;
+  min-height: calc(100vh + 1750px);
+  padding: 0;
+  z-index: 2;
+}
+
+.features-pin-sticky {
+  position: sticky;
+  top: 74px;
+  min-height: calc(100vh - 86px);
+  display: flex;
+  align-items: center;
+  padding: 20px 0 26px;
+}
+
+.features-header-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  margin-bottom: 24px;
+}
+
+.features-header-row .section-title {
+  font-size: clamp(1.75rem, 3.1vw, 2.55rem);
+}
+
+.features-header-sub {
+  margin-top: 0;
+  max-width: 440px;
+}
 
 .sticky-features-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
-  gap: 44px;
-  align-items: start;
-  margin-top: 44px;
+  gap: 36px;
+  align-items: center;
+  margin-top: 0;
 }
 
 .sticky-stage-col {
-  position: sticky;
-  top: 94px;
+  position: relative;
 }
 
 .device-frame {
@@ -1371,11 +1403,23 @@ canvas {
   transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Feature Chapters Column */
+/* Feature Chapters Window & Column */
+.feature-chapters-viewport {
+  position: relative;
+  height: clamp(350px, 50vh, 470px);
+  overflow: hidden;
+  padding: 6px 4px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 92%, transparent 100%);
+}
+
 .feature-chapters {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  padding-bottom: 14px;
+  will-change: transform;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .feature-chapter {
@@ -2535,6 +2579,38 @@ canvas {
 }
 
 @media (max-width: 1024px) {
+  .features-pin-track {
+    min-height: auto;
+    padding: 68px 0;
+  }
+
+  .features-pin-sticky {
+    position: static;
+    top: auto;
+    min-height: auto;
+    display: block;
+    padding: 0;
+  }
+
+  .features-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .feature-chapters-viewport {
+    height: auto;
+    overflow: visible;
+    padding: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .feature-chapters {
+    transform: none !important;
+  }
+
   .sticky-features-layout,
   .tech-dial-grid,
   .sandbox-grid,

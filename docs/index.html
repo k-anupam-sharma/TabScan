@@ -533,100 +533,106 @@
     </section>
 
     <!-- ======================================================================
-         3. FEATURES — Sticky Scroll-Driven Browser Simulator
+         3. FEATURES — Pinned Full-Section Scroll Showcase
          ====================================================================== -->
-    <section id="features" class="section">
-      <div class="container">
-        <div class="reveal">
-          <div class="eyebrow">Features</div>
-          <h2 class="section-title">Everything TabScan handles.<br />In one clean workflow.</h2>
-          <p class="section-sub">
-            Scroll or click any step to watch how TabScan inspects pages, warns on threats, learns through its Looping Feedback ML Model, and scans physical QRs.
-          </p>
-        </div>
+    <section id="features" class="features-pin-track">
+      <div class="features-pin-sticky" id="features-pin-sticky">
+        <div class="container">
+          <div class="features-header-row reveal">
+            <div>
+              <div class="eyebrow">Features</div>
+              <h2 class="section-title">Everything TabScan handles.<br />In one clean workflow.</h2>
+            </div>
+            <p class="section-sub features-header-sub">
+              Scroll or click any step to watch how TabScan inspects pages, warns on threats, learns through its Looping Feedback ML Model, and scans physical QRs.
+            </p>
+          </div>
 
-        <div class="sticky-features-layout">
-          <div class="sticky-stage-col">
-            <div class="device-frame" data-px-tilt="3.0">
-              <div class="device-topbar">
-                <span class="traffic-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-                <div id="stage-url-bar" class="browser-url-bar">https://event-poster.example/checkin</div>
-                <span class="brand-version" style="background:rgba(216,255,84,0.16);color:#d8ff54;">LIVE</span>
-              </div>
-
-              <div class="stage-viewport">
-                <div class="stage-badge-row">
-                  <span id="stage-step-tag" class="stage-step-tag">01 &bull; AUTO SCAN</span>
-                  <span id="stage-verdict-chip" class="verdict-pill caution">CHECKING</span>
+          <div class="sticky-features-layout">
+            <div class="sticky-stage-col">
+              <div class="device-frame">
+                <div class="device-topbar">
+                  <span class="traffic-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <div id="stage-url-bar" class="browser-url-bar">https://event-poster.example/checkin</div>
+                  <span class="brand-version" style="background:rgba(216,255,84,0.16);color:#d8ff54;">LIVE</span>
                 </div>
 
-                <div id="stage-body" class="stage-body"></div>
+                <div class="stage-viewport">
+                  <div class="stage-badge-row">
+                    <span id="stage-step-tag" class="stage-step-tag">01 &bull; AUTO SCAN</span>
+                    <span id="stage-verdict-chip" class="verdict-pill caution">CHECKING</span>
+                  </div>
 
-                <div class="stage-footer-bar">
-                  <span id="stage-footer-label">1 / 5 &bull; Watches Pages</span>
-                  <div class="stage-progress-track">
-                    <div id="stage-progress-fill" class="stage-progress-fill"></div>
+                  <div id="stage-body" class="stage-body"></div>
+
+                  <div class="stage-footer-bar">
+                    <span id="stage-footer-label">1 / 5 &bull; Watches Pages</span>
+                    <div class="stage-progress-track">
+                      <div id="stage-progress-fill" class="stage-progress-fill"></div>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <div class="feature-chapters" data-px-y="-0.06">
-            <article class="feature-chapter is-active" data-feature-step="0">
-              <div class="chapter-top">
-                <span class="chapter-num">01 / AUTO PAGE SCAN</span>
-                <span class="chapter-pill">NO SCREENSHOTS NEEDED</span>
-              </div>
-              <h3>Reads webpage QR codes &amp; links automatically</h3>
-              <p>
-                Detects QR codes inside images, canvases, and SVG graphics while checking links on page load and hover—zero manual copying needed.
-              </p>
-            </article>
+            <div class="feature-chapters-viewport" id="feature-chapters-viewport">
+              <div class="feature-chapters" id="feature-chapters-track">
+                <article class="feature-chapter is-active" data-feature-step="0">
+                  <div class="chapter-top">
+                    <span class="chapter-num">01 / AUTO PAGE SCAN</span>
+                    <span class="chapter-pill">NO SCREENSHOTS NEEDED</span>
+                  </div>
+                  <h3>Reads webpage QR codes &amp; links automatically</h3>
+                  <p>
+                    Detects QR codes inside images, canvases, and SVG graphics while checking links on page load and hover—zero manual copying needed.
+                  </p>
+                </article>
 
-            <article class="feature-chapter" data-feature-step="1">
-              <div class="chapter-top">
-                <span class="chapter-num">02 / UNWRAP &amp; SCORE</span>
-                <span class="chapter-pill">25+ SAFETY CHECKS</span>
-              </div>
-              <h3>Unwraps short links &amp; spots fake websites</h3>
-              <p>
-                Follows shortened links like <code>bit.ly</code>, checks live malware feeds, catches fake spellings like <code>paypa1</code>, and inspects UPI/Wi-Fi/script QRs.
-              </p>
-            </article>
+                <article class="feature-chapter" data-feature-step="1">
+                  <div class="chapter-top">
+                    <span class="chapter-num">02 / UNWRAP &amp; SCORE</span>
+                    <span class="chapter-pill">25+ SAFETY CHECKS</span>
+                  </div>
+                  <h3>Unwraps short links &amp; spots fake websites</h3>
+                  <p>
+                    Follows shortened links like <code>bit.ly</code>, checks live malware feeds, catches fake spellings like <code>paypa1</code>, and inspects UPI/Wi-Fi/script QRs.
+                  </p>
+                </article>
 
-            <article class="feature-chapter" data-feature-step="2">
-              <div class="chapter-top">
-                <span class="chapter-num">03 / CLEAR ALERTS</span>
-                <span class="chapter-pill">SILENT ON SAFE</span>
-              </div>
-              <h3>Stays silent on safe sites. Alerts only on risk.</h3>
-              <p>
-                Safe scans log silently. Suspicious or Unsafe items show a compact <code>X</code>-closable card with plain-English reasons and a direct <strong>Open</strong> button.
-              </p>
-            </article>
+                <article class="feature-chapter" data-feature-step="2">
+                  <div class="chapter-top">
+                    <span class="chapter-num">03 / CLEAR ALERTS</span>
+                    <span class="chapter-pill">SILENT ON SAFE</span>
+                  </div>
+                  <h3>Stays silent on safe sites. Alerts only on risk.</h3>
+                  <p>
+                    Safe scans log silently. Suspicious or Unsafe items show a compact <code>X</code>-closable card with plain-English reasons and a direct <strong>Open</strong> button.
+                  </p>
+                </article>
 
-            <article class="feature-chapter" data-feature-step="3">
-              <div class="chapter-top">
-                <span class="chapter-num">04 / LOOPING FEEDBACK ML MODEL</span>
-                <span class="chapter-pill">ONLINE SGD + 600 PATTERNS</span>
-              </div>
-              <h3>Continuously learns &amp; catches repeat scams on new sites</h3>
-              <p>
-                TabScan&rsquo;s <strong>Looping Feedback ML Model</strong> updates locally from every scan plus your <strong>It&rsquo;s a Scam / It&rsquo;s Safe</strong> clicks—blocking the same scam structure even on brand-new burner domains.
-              </p>
-            </article>
+                <article class="feature-chapter" data-feature-step="3">
+                  <div class="chapter-top">
+                    <span class="chapter-num">04 / LOOPING FEEDBACK ML MODEL</span>
+                    <span class="chapter-pill">ONLINE SGD + 600 PATTERNS</span>
+                  </div>
+                  <h3>Continuously learns &amp; catches repeat scams on new sites</h3>
+                  <p>
+                    TabScan&rsquo;s <strong>Looping Feedback ML Model</strong> updates locally from every scan plus your <strong>It&rsquo;s a Scam / It&rsquo;s Safe</strong> clicks—blocking the same scam structure even on brand-new burner domains.
+                  </p>
+                </article>
 
-            <article class="feature-chapter" data-feature-step="4">
-              <div class="chapter-top">
-                <span class="chapter-num">05 / CAMERA QR &amp; 500 MB VAULT</span>
-                <span class="chapter-pill">WEBCAM + ZIP EXPORT</span>
+                <article class="feature-chapter" data-feature-step="4">
+                  <div class="chapter-top">
+                    <span class="chapter-num">05 / CAMERA QR &amp; 500 MB VAULT</span>
+                    <span class="chapter-pill">WEBCAM + ZIP EXPORT</span>
+                  </div>
+                  <h3>Scan physical QRs via camera &amp; export your history</h3>
+                  <p>
+                    Point your webcam at printed posters or upload dark-mode QR screenshots, manage your Trusted Sites list, and back up your 500 MB local vault as <code>.ZIP</code> or <code>.JSON</code>.
+                  </p>
+                </article>
               </div>
-              <h3>Scan physical QRs via camera &amp; export your history</h3>
-              <p>
-                Point your webcam at printed posters or upload dark-mode QR screenshots, manage your Trusted Sites list, and back up your 500 MB local vault as <code>.ZIP</code> or <code>.JSON</code>.
-              </p>
-            </article>
+            </div>
           </div>
         </div>
       </div>
@@ -646,7 +652,7 @@
         </div>
 
         <div class="tech-dial-grid">
-          <div class="dial-panel reveal" id="tech-dial-panel" data-px-y="0.1">
+          <div class="dial-panel reveal" id="tech-dial-panel">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span class="mono" style="font-size:0.72rem;color:#94a3b8;">TECH STACK DIAL</span>
               <span class="mono" style="font-size:0.72rem;color:#d8ff54;">CLICK OR SCROLL</span>
@@ -674,7 +680,7 @@
             </div>
           </div>
 
-          <div class="tech-detail-card reveal" id="tech-detail-card" data-px-y="-0.08">
+          <div class="tech-detail-card reveal" id="tech-detail-card">
             <div class="tech-detail-head">
               <span class="tech-layer-badge" id="tech-layer-badge">LAYER 01 &bull; EXTENSION RUNTIME</span>
               <span class="mono" style="font-size:0.74rem;color:var(--muted);" id="tech-layer-file">manifest.json &middot; background.js</span>

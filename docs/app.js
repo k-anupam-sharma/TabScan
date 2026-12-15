@@ -786,6 +786,10 @@
   ];
 
   function initStickyFeatures() {
+    const trackEl = $("features");
+    const stickyEl = $("features-pin-sticky");
+    const viewportEl = $("feature-chapters-viewport");
+    const chaptersTrackEl = $("feature-chapters-track");
     const chapters = Array.from(document.querySelectorAll(".feature-chapter[data-feature-step]"));
     const stageBody = $("stage-body");
     if (chapters.length === 0 || !stageBody) return;
@@ -797,6 +801,7 @@
 
     function setFeatureScene(idx) {
       const scene = FEATURE_SCENES[idx] || FEATURE_SCENES[0];
+      if (state.activeFeatureIdx === idx) return;
       state.activeFeatureIdx = idx;
 
       chapters.forEach((ch, i) => ch.classList.toggle("is-active", i === idx));
@@ -815,25 +820,67 @@
       $("stage-progress-fill").style.width = scene.progress;
     }
 
-    chapters.forEach((ch, idx) => {
-      ch.addEventListener("click", () => setFeatureScene(idx));
-    });
+    const SCROLL_ACTIVE_SPAN = 0.85; // First 85% scrolls cards 1->5; final 15% holds card 5 before unpinning
 
-    const onScroll = () => {
-      const probeY = (window.innerHeight || 800) * 0.44;
-      let active = 0;
-      chapters.forEach((ch, idx) => {
-        if (ch.getBoundingClientRect().top <= probeY) {
-          active = idx;
-        }
+    function measureTargets() {
+      if (!viewportEl || !chaptersTrackEl) return [0, 0, 0, 0, 0];
+      const maxShift = Math.max(0, chaptersTrackEl.scrollHeight - viewportEl.clientHeight + 8);
+      return chapters.map((ch, idx) => {
+        if (idx === 0) return 0;
+        if (idx === chapters.length - 1) return maxShift;
+        const centered = ch.offsetTop + ch.offsetHeight * 0.5 - viewportEl.clientHeight * 0.45;
+        return Math.max(0, Math.min(maxShift, centered));
       });
-      if (active !== state.activeFeatureIdx) {
-        setFeatureScene(active);
+    }
+
+    const updatePinnedFeatures = () => {
+      if (!trackEl || !stickyEl || !viewportEl || !chaptersTrackEl || window.innerWidth <= 1024) {
+        if (chaptersTrackEl) chaptersTrackEl.style.transform = "";
+        return;
       }
+
+      const trackRect = trackEl.getBoundingClientRect();
+      const stickyTop = Number.parseFloat(getComputedStyle(stickyEl).top) || 74;
+      const maxTravel = Math.max(1, trackEl.offsetHeight - stickyEl.offsetHeight);
+      const scrolledInside = stickyTop - trackRect.top;
+      const progress = Math.max(0, Math.min(1, scrolledInside / maxTravel));
+      const slideT = Math.max(0, Math.min(1, progress / SCROLL_ACTIVE_SPAN));
+
+      const targets = measureTargets();
+      const scaled = slideT * (chapters.length - 1);
+      const low = Math.floor(scaled);
+      const high = Math.min(chapters.length - 1, low + 1);
+      const frac = scaled - low;
+      const shiftY = targets[low] + (targets[high] - targets[low]) * frac;
+
+      chaptersTrackEl.style.transform = `translate3d(0, ${(-shiftY).toFixed(1)}px, 0)`;
+
+      const activeIdx = Math.min(chapters.length - 1, Math.max(0, Math.round(scaled)));
+      setFeatureScene(activeIdx);
     };
 
-    window.addEventListener("scroll", onScroll, { passive: true });
+    chapters.forEach((ch, idx) => {
+      ch.addEventListener("click", () => {
+        if (trackEl && stickyEl && window.innerWidth > 1024) {
+          const stickyTop = Number.parseFloat(getComputedStyle(stickyEl).top) || 74;
+          const trackAbsTop = trackEl.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0);
+          const maxTravel = Math.max(1, trackEl.offsetHeight - stickyEl.offsetHeight);
+          const targetP = (idx / Math.max(1, chapters.length - 1)) * SCROLL_ACTIVE_SPAN;
+          const targetScrollY = trackAbsTop - stickyTop + targetP * maxTravel;
+          window.scrollTo({
+            top: Math.max(0, targetScrollY),
+            behavior: REDUCED_MOTION ? "auto" : "smooth",
+          });
+        }
+        setFeatureScene(idx);
+      });
+    });
+
+    window.addEventListener("scroll", updatePinnedFeatures, { passive: true });
+    window.addEventListener("resize", updatePinnedFeatures, { passive: true });
+    state.activeFeatureIdx = -1;
     setFeatureScene(0);
+    updatePinnedFeatures();
   }
 
   /* ==========================================================================
