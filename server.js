@@ -165,17 +165,39 @@ async function handleExplain(req, res) {
 
 function serveStatic(req, res) {
   const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
-  const relPath = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
-  const fullPath = path.resolve(DOCS_DIR, relPath);
+  const cleanRel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
+  let fullPath = path.resolve(DOCS_DIR, cleanRel);
 
-  if (!fullPath.startsWith(DOCS_DIR) || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+  const isInsideDocs = fullPath === DOCS_DIR || fullPath.startsWith(DOCS_DIR + path.sep);
+  if (!isInsideDocs) {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     res.end("Not found");
     return;
   }
 
+  if (!fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+    const trimmed = cleanRel.replace(/\/+$/, "");
+    const htmlCandidate = trimmed ? path.resolve(DOCS_DIR, `${trimmed}.html`) : "";
+    if (
+      htmlCandidate &&
+      htmlCandidate.startsWith(DOCS_DIR + path.sep) &&
+      fs.existsSync(htmlCandidate) &&
+      fs.statSync(htmlCandidate).isFile()
+    ) {
+      fullPath = htmlCandidate;
+    } else {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Not found");
+      return;
+    }
+  }
+
   const ext = path.extname(fullPath).toLowerCase();
   res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
+  if (req.method === "HEAD") {
+    res.end();
+    return;
+  }
   fs.createReadStream(fullPath).pipe(res);
 }
 
