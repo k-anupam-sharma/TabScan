@@ -509,10 +509,10 @@
       }
 
       const stageWidth = stage.clientWidth || 1000;
-      const scrollSpread = Math.min(1.15, (window.scrollY || 0) / 700);
-      const radiusX = Math.min(560, Math.max(245, stageWidth * (0.445 + scrollSpread * 0.04)));
+      const scrollSpread = Math.min(1.1, (window.scrollY || 0) / 700);
+      const radiusX = Math.min(485, Math.max(255, stageWidth * (0.39 + scrollSpread * 0.025)));
       const radiusZ = Math.min(250, Math.max(145, stageWidth * 0.2));
-      const arcDip = stageWidth < 680 ? 20 : 30;
+      const arcDip = stageWidth < 680 ? 18 : 28;
 
       let bestIdx = 0;
       let bestCos = -2;
@@ -530,17 +530,17 @@
         const x = sinA * radiusX;
         const z = (cosA - 1) * radiusZ;
         const y = (1 - cosA) * arcDip;
-        const rotY = (-theta * 180) / Math.PI * 0.42;
-        const rotZ = sinA * -4.2;
-        const scale = 0.72 + 0.34 * ((cosA + 1) * 0.5);
-        const opacity = cosA > -0.24 ? Math.min(1, Math.max(0, (cosA + 0.24) * 1.48)) : 0;
+        const rotY = (-theta * 180) / Math.PI * 0.56;
+        const rotZ = sinA * -3.5;
+        const scale = 0.64 + 0.40 * ((cosA + 1) * 0.5);
+        const opacity = cosA > -0.05 ? Math.min(1, Math.max(0, (cosA + 0.05) * 1.48)) : 0;
         const zIndex = Math.round((cosA + 1) * 100);
 
         const card = cards[i];
         card.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
         card.style.opacity = opacity.toFixed(3);
         card.style.zIndex = String(zIndex);
-        card.style.pointerEvents = opacity > 0.26 ? "auto" : "none";
+        card.style.pointerEvents = opacity > 0.28 ? "auto" : "none";
       }
 
       if (bestIdx !== frontIndex) {
@@ -560,11 +560,11 @@
      ========================================================================== */
   const FEATURE_SCENES = [
     {
-      url: "https://conference-standee.example/checkin",
-      tag: "01 \u2022 DOM OBSERVER",
+      url: "https://event-poster.example/checkin",
+      tag: "01 \u2022 AUTO SCAN",
       verdictClass: "caution",
-      verdictText: "WATCHING DOM",
-      footer: "1 / 5 \u2022 Intersection + Mutation Observers",
+      verdictText: "CHECKING PAGE",
+      footer: "1 / 5 \u2022 Reads QRs & Links Automatically",
       progress: "20%",
       html: `
         <div style="display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);">
@@ -574,98 +574,98 @@
             </div>
           </div>
           <div>
-            <div style="font-weight:700;font-size:0.98rem;">3 QR Elements Detected on Page</div>
-            <div style="font-size:0.8rem;color:#94a3b8;margin-top:4px;">&lt;img&gt;, &lt;canvas&gt; &amp; &lt;svg&gt; decoded silently with BarcodeDetector + jsQR.</div>
+            <div style="font-weight:700;font-size:0.98rem;">3 QR Codes Found on Page</div>
+            <div style="font-size:0.8rem;color:#94a3b8;margin-top:4px;">TabScan reads QR images and links in the background while you browse.</div>
           </div>
         </div>
         <div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;font-family:var(--font-mono);font-size:0.74rem;">
-          <div style="padding:10px;border-radius:12px;background:rgba(16,185,129,0.12);color:#6ee7b7;">IMG QR &rarr; Decoded</div>
-          <div style="padding:10px;border-radius:12px;background:rgba(12,136,240,0.18);color:#7dd3fc;">Canvas QR &rarr; Decoded</div>
+          <div style="padding:10px;border-radius:12px;background:rgba(16,185,129,0.12);color:#6ee7b7;">Page Images &rarr; Checked</div>
+          <div style="padding:10px;border-radius:12px;background:rgba(12,136,240,0.18);color:#7dd3fc;">Page Links &rarr; Checked</div>
         </div>
       `,
     },
     {
       url: "https://bit.ly/3xVerifyAccountNow \u2192 paypa1-verify.top",
-      tag: "02 \u2022 ML v3.0 PIPELINE",
+      tag: "02 \u2022 CHECKS DESTINATION",
       verdictClass: "dangerous",
       verdictText: "SCORE 11 / 100",
-      footer: "2 / 5 \u2022 Unshortener + 25+ ML Features",
+      footer: "2 / 5 \u2022 Expands Short Links & Spots Fakes",
       progress: "40%",
       html: `
         <div style="padding:14px;border-radius:16px;background:rgba(225,29,72,0.14);border:1px solid rgba(244,63,94,0.34);">
           <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.74rem;color:#fda4af;">
-            <span>UNSHORTENED CHAIN</span>
-            <span>94% PHISH PROB</span>
+            <span>HIDDEN LINK UNCOVERED</span>
+            <span>94% RISK</span>
           </div>
-          <div style="margin-top:8px;font-weight:700;font-size:1rem;">Brand Spoof + High-Abuse TLD</div>
+          <div style="margin-top:8px;font-weight:700;font-size:1rem;">Fake Brand Spelling Detected</div>
           <ul style="margin:10px 0 0 18px;font-size:0.8rem;color:#fecdd3;display:grid;gap:4px;">
-            <li>Lookalike brand token: <code>paypa1</code></li>
-            <li>High-risk TLD <code>.top</code> + urgency path</li>
-            <li>URLhaus &amp; lexical entropy checks ran locally</li>
+            <li>Spelled <code>paypa1</code> instead of <code>paypal.com</code></li>
+            <li>Shortened link hid the real destination</li>
+            <li>Matches common login scam wording</li>
           </ul>
         </div>
       `,
     },
     {
       url: "https://devansh1723.github.io/my-phishing-site/",
-      tag: "03 \u2022 SHADOW DOM HUD",
+      tag: "03 \u2022 CLEAR ALERT",
       verdictClass: "dangerous",
-      verdictText: "UNSAFE ALERT",
-      footer: "3 / 5 \u2022 Compact X-Dismissible Card",
+      verdictText: "UNSAFE",
+      footer: "3 / 5 \u2022 Silent When Safe, Clear on Risk",
       progress: "60%",
       html: `
         <div class="hud-sim-card">
           <div class="hud-sim-head">
             <span class="verdict-pill dangerous">UNSAFE &bull; 14/100</span>
-            <button type="button" class="hud-sim-close" title="Close HUD preview" aria-label="Close HUD preview">&times;</button>
+            <button type="button" class="hud-sim-close" title="Close alert" aria-label="Close alert">&times;</button>
           </div>
-          <div style="font-weight:700;font-size:0.98rem;margin-top:10px;">Multi-tenant phishing lure detected</div>
+          <div style="font-weight:700;font-size:0.98rem;margin-top:10px;">This QR looks like a phishing scam</div>
           <div class="mono" style="font-size:0.74rem;color:#be123c;margin-top:4px;">https://devansh1723.github.io/my-phishing-site/</div>
           <p style="font-size:0.8rem;color:#475569;margin-top:8px;">
-            Safe pages stay silent. Risk alerts let you dismiss with X/Esc, confirm scam, or open deliberately.
+            Safe links never pop up. Risky ones show a small warning card you can dismiss or review.
           </p>
           <div style="display:flex;gap:8px;margin-top:10px;">
             <span class="tb-btn primary" style="padding:5px 12px;font-size:0.72rem;">Open</span>
-            <span class="tb-btn danger" style="padding:5px 12px;font-size:0.72rem;">Confirm Scam</span>
+            <span class="tb-btn danger" style="padding:5px 12px;font-size:0.72rem;">It's a Scam</span>
           </div>
         </div>
       `,
     },
     {
       url: "https://new-burner-domain-849.github.io/my-phishing-site/",
-      tag: "04 \u2022 LOOPING FEEDBACK ML",
+      tag: "04 \u2022 SMART MEMORY",
       verdictClass: "dangerous",
-      verdictText: "92% PATTERN MATCH",
-      footer: "4 / 5 \u2022 600 Structural Fingerprints",
+      verdictText: "REPEAT SCAM",
+      footer: "4 / 5 \u2022 Remembers Scams Automatically",
       progress: "80%",
       html: `
         <div style="padding:16px;border-radius:16px;background:rgba(216,255,84,0.1);border:1px solid rgba(216,255,84,0.34);">
-          <div class="mono" style="font-size:0.72rem;color:#d8ff54;">REPEAT SCAM FINGERPRINT HIT</div>
-          <div style="font-weight:700;font-size:1.05rem;margin-top:6px;">Caught on a brand-new domain</div>
+          <div class="mono" style="font-size:0.72rem;color:#d8ff54;">SIMILAR TO A PAST SCAM</div>
+          <div style="font-weight:700;font-size:1.05rem;margin-top:6px;">Caught even on a brand-new URL</div>
           <p style="font-size:0.82rem;color:#cbd5e1;margin-top:6px;">
-            Even after attackers rotate URLs, TabScan matches host/path templates, query keys, and character trigrams stored locally in <code>tabscan_patterns_v1</code>.
+            When scammers switch to a new domain, TabScan recognizes the same layout and blocks the trick right away.
           </p>
         </div>
       `,
     },
     {
-      url: "chrome-extension://tabscan/scanner.html",
-      tag: "05 \u2022 CAMERA & 500 MB VAULT",
+      url: "Camera QR Scanner & Scan History",
+      tag: "05 \u2022 CAMERA & HISTORY",
       verdictClass: "safe",
-      verdictText: "LOCAL VAULT READY",
-      footer: "5 / 5 \u2022 Live Camera + ZIP Export",
+      verdictText: "SAVED LOCALLY",
+      footer: "5 / 5 \u2022 Webcam Scan + Backup",
       progress: "100%",
       html: `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
           <div style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);">
-            <div class="mono" style="font-size:0.7rem;color:#7dd3fc;">CAMERA QR</div>
-            <div style="font-weight:700;margin-top:6px;">Poster &amp; Photo Scan</div>
-            <div style="font-size:0.78rem;color:#94a3b8;margin-top:4px;">Webcam + screenshot upload with 1-click Open.</div>
+            <div class="mono" style="font-size:0.7rem;color:#7dd3fc;">CAMERA SCAN</div>
+            <div style="font-weight:700;margin-top:6px;">Check Paper QRs</div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-top:4px;">Scan posters or menus with your webcam or a photo.</div>
           </div>
           <div style="padding:14px;border-radius:14px;background:rgba(216,255,84,0.12);border:1px solid rgba(216,255,84,0.32);">
-            <div class="mono" style="font-size:0.7rem;color:#d8ff54;">500 MB VAULT</div>
-            <div style="font-weight:700;margin-top:6px;">Export .ZIP / .JSON</div>
-            <div style="font-size:0.78rem;color:#cbd5e1;margin-top:4px;">CSV + JSON + ML model weights locally archived.</div>
+            <div class="mono" style="font-size:0.7rem;color:#d8ff54;">500 MB HISTORY</div>
+            <div style="font-weight:700;margin-top:6px;">Download .ZIP</div>
+            <div style="font-size:0.78rem;color:#cbd5e1;margin-top:4px;">All history stays on your PC and exports in one click.</div>
           </div>
         </div>
       `,
@@ -720,87 +720,87 @@
      ========================================================================== */
   const TECH_LAYERS = [
     {
-      tag: "Layer 01",
-      shortTitle: "Manifest V3 Core",
-      badge: "LAYER 01 \u2022 EXTENSION RUNTIME",
-      file: "manifest.json \u00b7 background.js",
-      title: "Chromium Manifest V3 Service Worker",
-      desc: "Event-driven ES module service worker orchestrating link unshortening, TabScan-ML-v3.0 scoring, URLhaus queries, looping feedback weights, and local vault backups.",
+      tag: "Step 01",
+      shortTitle: "Browser Extension",
+      badge: "PART 01 \u2022 BROWSER ADD-ON",
+      file: "Manifest V3",
+      title: "Fast & Lightweight Browser Add-On",
+      desc: "Built on Chromium's modern Manifest V3 standard so it only runs when inspecting a link or QR code—never slowing down your browser.",
       specs: [
-        ["Architecture", "Manifest V3 ES Module"],
-        ["Permissions", "storage, unlimitedStorage, downloads, activeTab, tabs"],
-        ["Content Watcher", "Intersection + Mutation Observers"],
-        ["UI Isolation", "Shadow DOM Floating Alert HUD"],
+        ["Runs On", "Chrome, Brave, Edge, Arc, Opera, Vivaldi"],
+        ["Memory Footprint", "Sleeps when idle"],
+        ["Page Alerts", "Compact, X-closable card"],
+        ["Setup Time", "Under 30 seconds"],
       ],
     },
     {
-      tag: "Layer 02",
-      shortTitle: "Dual QR Decoder",
-      badge: "LAYER 02 \u2022 QR EXTRACTION",
-      file: "content.js \u00b7 scanner.js \u00b7 qr-libs.js",
-      title: "BarcodeDetector + jsQR Fallback Engine",
-      desc: "Decodes QR matrices from <img>, <canvas>, <svg>, live webcam streams, and uploaded screenshots using hardware BarcodeDetector plus pure-JS jsQR with 16px quiet-zone padding.",
+      tag: "Step 02",
+      shortTitle: "QR Code Reader",
+      badge: "PART 02 \u2022 QR DECODER",
+      file: "BarcodeDetector + jsQR",
+      title: "Reads Any QR On Screen or Camera",
+      desc: "Extracts hidden links, Wi-Fi passwords, payment requests, and text from webpage images, webcam streams, or uploaded screenshots.",
       specs: [
-        ["Primary Decoder", "Native BarcodeDetector API"],
-        ["Universal Fallback", "jsQR with Dark-Mode Inversion"],
-        ["Padding", "16px Quiet-Zone Auto Border"],
-        ["Payloads Parsed", "URL, Wi-Fi, UPI/Crypto, SMS, vCard, Script"],
+        ["Webpage QRs", "Images, Canvases & SVG Icons"],
+        ["Physical QRs", "Live Webcam + Image Upload"],
+        ["Dark Mode QRs", "Automatic Color Inversion"],
+        ["Formats Read", "Links, UPI, Wi-Fi, SMS, Contacts"],
       ],
     },
     {
-      tag: "Layer 03",
-      shortTitle: "TabScan-ML-v3.0",
-      badge: "LAYER 03 \u2022 CLASSIFIER",
-      file: "background.js \u00b7 docs/engine.js",
-      title: "25+ Feature On-Device Phishing Classifier",
-      desc: "Evaluates lexical entropy, brand impersonation, concatenated lures, Punycode/IDN homographs, @ authority masking, multi-tenant hosts, and executable file schemes in milliseconds.",
+      tag: "Step 03",
+      shortTitle: "Smart Scorer",
+      badge: "PART 03 \u2022 TABSCAN ML v3.0",
+      file: "25+ Safety Checks",
+      title: "On-Device Scam Detector (0 to 100)",
+      desc: "Checks 25+ safety clues directly on your computer—spotting fake bank lookalikes, sketchy domains, and deceptive redirect links in milliseconds.",
       specs: [
-        ["Scoring Tiers", "Safe (76\u2013100) \u00b7 Suspicious (45\u201375) \u00b7 Unsafe (0\u201344)"],
-        ["Multi-Tenant Check", "github.io, vercel.app, forms.gle, netlify.app"],
-        ["Domain Trust", "Registrable Domain + Safe Baselines"],
-        ["Runtime", "100% Client-Side JavaScript"],
+        ["Safe (76\u2013100)", "Logged quietly, zero popups"],
+        ["Suspicious (45\u201375)", "Yellow caution alert"],
+        ["Unsafe (0\u201344)", "Red warning before you open"],
+        ["Privacy", "Runs 100% locally in browser"],
       ],
     },
     {
-      tag: "Layer 04",
-      shortTitle: "Looping Feedback",
-      badge: "LAYER 04 \u2022 ADAPTIVE MEMORY",
-      file: "tabscan_ml_model_v1 \u00b7 tabscan_patterns_v1",
-      title: "Online SGD + 600-Pattern Scam Fingerprint Loop",
-      desc: "Every surfed link updates bounded feature deltas and domain priors automatically, while Confirm Scam / Mark Safe actions reinforce structural templates and character trigrams.",
+      tag: "Step 04",
+      shortTitle: "Scam Memory",
+      badge: "PART 04 \u2022 FEEDBACK LOOP",
+      file: "Remembers 600+ Patterns",
+      title: "Gets Smarter From Every Scan",
+      desc: "Remembers the shape and wording of scams you mark, so if scammers launch the same trick on a brand-new website, TabScan still catches it.",
       specs: [
-        ["Online Learner", "Logistic SGD (domainPriors + featureDeltas)"],
-        ["Pattern Capacity", "Up to 600 Structural Fingerprints"],
-        ["Similarity Match", "Host/Path Templates + Jaccard Trigrams"],
-        ["Cross-Domain", "Catches Rotated Burner Phish URLs"],
+        ["Automatic Learning", "Updates safe & risky baselines"],
+        ["Your Feedback", "It's a Scam / It's Safe buttons"],
+        ["Pattern Memory", "Up to 600 local scam templates"],
+        ["Trusted List", "Allowlist your favorite sites"],
       ],
     },
     {
-      tag: "Layer 05",
-      shortTitle: "Threat & AI Intel",
-      badge: "LAYER 05 \u2022 OPTIONAL ENRICHMENT",
-      file: "URLhaus API \u00b7 NVIDIA NIM API",
-      title: "Redirect Expansion, URLhaus & Plain-English AI",
-      desc: "Optionally expands shortened URLs, queries abuse.ch URLhaus live malware lists, and calls NVIDIA NIM (Nemotron 3.5 Bolt / Llama 3.3 / Mistral) for simple-words explanations.",
+      tag: "Step 05",
+      shortTitle: "AI & Live Checks",
+      badge: "PART 05 \u2022 OPTIONAL HELPERS",
+      file: "URLhaus + NVIDIA AI",
+      title: "Link Unshortener & Simple-Words AI",
+      desc: "Optionally peeks behind short links (like bit.ly), checks public malware lists, and uses NVIDIA AI (with your key) to explain threats in plain English.",
       specs: [
-        ["Unshortener", "HEAD / GET + Meta / JS Redirect Chain"],
-        ["Malware Feed", "urlhaus-api.abuse.ch (Toggleable)"],
-        ["AI Summarizer", "NVIDIA NIM BYO Key + Local Fallback"],
-        ["Privacy Guard", "Disabled or Offline-Safe Anytime"],
+        ["Short Links", "Follows bit.ly redirects safely"],
+        ["Malware Check", "Optional URLhaus lookup"],
+        ["AI Summaries", "Optional NVIDIA NIM (BYO Key)"],
+        ["Offline Fallback", "Instant plain-English built in"],
       ],
     },
     {
-      tag: "Layer 06",
-      shortTitle: "500 MB Local Vault",
-      badge: "LAYER 06 \u2022 STORAGE & EXPORT",
-      file: "IndexedDB \u00b7 Pure-JS CRC32 ZIP",
-      title: "500 MB Local Vault & Self-Contained ZIP Exporter",
-      desc: "Stores scan history, learned fingerprints, and model weights locally in IndexedDB with zero-dependency pure-JS CRC32 ZIP packaging (CSV + JSON + manifest).",
+      tag: "Step 06",
+      shortTitle: "Local Vault",
+      badge: "PART 06 \u2022 YOUR STORAGE",
+      file: "500 MB + .ZIP Export",
+      title: "Private Scan History on Your PC",
+      desc: "Keeps up to 500 MB of your scan history inside your browser and lets you download everything as a neat ZIP or JSON backup anytime.",
       specs: [
-        ["Fallback Quota", "500 MB IndexedDB (unlimitedStorage)"],
-        ["ZIP Archive", "Zero-Dependency CRC32 Pure JS"],
-        ["Export Bundle", "CSV, JSON History, Patterns & ML Weights"],
-        ["Migration", "Automatic Legacy ScamLens Key Import"],
+        ["Storage Limit", "500 MB local browser vault"],
+        ["ZIP Export", "Includes CSV, JSON & history"],
+        ["Cloud Uploads", "None — stays on your computer"],
+        ["One-Click Open", "Launch checked links directly"],
       ],
     },
   ];
@@ -938,7 +938,7 @@
   function updateLoopStatusChip() {
     const chip = $("tb-loop-chip");
     if (!chip) return;
-    chip.textContent = `ML Loop: ${state.onlineModel.totalObserved || 0} observed \u2022 ${state.patterns.length} learned patterns`;
+    chip.textContent = `Learned: ${state.onlineModel.totalObserved || 0} scans \u2022 ${state.patterns.length} scam patterns`;
   }
 
   function recordAndAnalyze(input) {
@@ -1192,7 +1192,7 @@
       updateLoopStatusChip();
       renderAnalysisOutput(res.updatedAnalysis);
       renderVaultReplica();
-      $("tb-loop-feedback-msg").textContent = "Confirmed scam! Online SGD weights & repeating scam patterns updated.";
+      $("tb-loop-feedback-msg").textContent = "Saved! TabScan will watch out for similar scam tricks automatically.";
     });
 
     $("tb-safe-btn")?.addEventListener("click", () => {
@@ -1221,8 +1221,8 @@
       renderAnalysisOutput(res.updatedAnalysis);
       renderVaultReplica();
       $("tb-loop-feedback-msg").textContent = host
-        ? `Marked safe and added "${host}" to your demo allowlist.`
-        : "Marked safe and updated adaptive ML weights.";
+        ? `Marked safe — "${host}" added to your trusted sites.`
+        : "Marked safe and updated TabScan's safe memory.";
     });
 
     $("tb-explain-btn")?.addEventListener("click", async () => {
@@ -1239,7 +1239,7 @@
           : result.summary;
       } finally {
         btn.disabled = false;
-        btn.textContent = "Explain with AI / Local";
+        btn.textContent = "Explain Simply";
       }
     });
 
