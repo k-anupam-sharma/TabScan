@@ -1,6 +1,19 @@
 // TabScan Web Engine (Universal Script)
 (function (globalScope) {
-// TabScan Background Service Worker — TabScan-ML-v3.0 + Continuous Looping Feedback Learner
+// TabScan Core Engine — TabScan-ML-v3.0 + Exact Repeat Recognition + Google Pay / Paytm / UPI Parser + Continuous Feedback Loop
+
+const DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
+const LINKED_NVIDIA_MODELS = new Set([
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+  "qwen/qwen4-35b-a3b",
+]);
+const NVIDIA_MODELS = [
+  { id: "nvidia/nemotron-3.5-lightning-30b-a3b", label: "NVIDIA Nemotron 3.5 Lightning (Fast)" },
+  { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", label: "NVIDIA Nemotron 3 Nano 30B" },
+  { id: "qwen/qwen4-35b-a3b", label: "Qwen 4 35B" },
+];
+const DEFAULT_BACKEND_URL = "https://tabscan-psi.vercel.app";
 
 const DEFAULT_SETTINGS = {
   enabled: true,
@@ -16,8 +29,11 @@ const DEFAULT_SETTINGS = {
   allowlistDomains: [],
   enableNvidiaSummary: true,
   nvidiaApiKey: "",
-  nvidiaModel: "nvidia/nemotron-3.5-bolt-e4b",
+  nvidiaModel: DEFAULT_NVIDIA_MODEL,
+  backendUrl: DEFAULT_BACKEND_URL,
 };
+
+const MODEL_VERSION = "TabScan-ML-v3.0";
 
 const DANGEROUS_SCHEMES = [
   "javascript:",
@@ -52,6 +68,16 @@ const FILE_EXTENSIONS = new Set([
   "eot", "beta", "alpha", "rc", "local", "example", "sample", "dist", "min",
   "spec", "test",
 ]);
+
+function safeDecode(val) {
+  if (val == null) return "";
+  const s = String(val).replace(/\+/g, " ");
+  try {
+    return decodeURIComponent(s).trim();
+  } catch {
+    return s.trim();
+  }
+}
 
 function unescapeWifi(val) {
   return val
@@ -91,47 +117,410 @@ function parseWifi(raw) {
   };
 }
 
-function parsePayment(raw) {
-  if (raw.toLowerCase().startsWith("upi://")) {
-    const fields = {};
-    try {
-      const u = new URL(raw);
-      const pa = u.searchParams.get("pa") || "Unknown VPA";
-      const pn = u.searchParams.get("pn") || "Unnamed Payee";
-      const am = u.searchParams.get("am");
-      const cu = u.searchParams.get("cu") || "INR";
-      const tn = u.searchParams.get("tn");
-      fields.Protocol = "UPI Payment";
-      fields["Payee Name"] = pn;
-      fields["Payee ID"] = pa;
-      if (am) fields.Amount = `${am} ${cu}`;
-      if (tn) fields.Note = tn;
-      return {
-        type: "payment",
-        label: "UPI Payment Request",
-        summary: am
-          ? `Pay ${am} ${cu} to ${pn} (${pa})`
-          : `UPI payment to ${pn} (${pa})`,
-        raw,
-        fields,
-      };
-    } catch {
-      return {
-        type: "payment",
-        label: "UPI Payment Request",
-        summary: raw,
-        raw,
-        fields: { Protocol: "UPI", Raw: raw },
-      };
+// =========================================================================
+// Google Pay, Paytm, PhonePe, UPI & EMVCo BharatQR Parser
+// =========================================================================
+
+const UPI_HANDLE_BANKS = {
+  okaxis: "Axis Bank",
+  okbizaxis: "Axis Bank (Business)",
+  okhdfcbank: "HDFC Bank",
+  okbizhdfcbank: "HDFC Bank (Business)",
+  okicici: "ICICI Bank",
+  okbizicici: "ICICI Bank (Business)",
+  oksbi: "State Bank of India (SBI)",
+  okbizsbi: "State Bank of India (Business)",
+  paytm: "Paytm Payments Bank",
+  ptsbi: "State Bank of India (Paytm)",
+  pthdfc: "HDFC Bank (Paytm)",
+  ptaxis: "Axis Bank (Paytm)",
+  ptyes: "Yes Bank (Paytm)",
+  ybl: "Yes Bank",
+  ibl: "ICICI Bank",
+  axl: "Axis Bank",
+  apl: "Amazon Pay (Axis)",
+  yapl: "Amazon Pay (Yes Bank)",
+  rapl: "Amazon Pay (RBL)",
+  upi: "NPCI BHIM UPI",
+  icici: "ICICI Bank",
+  sbi: "State Bank of India (SBI)",
+  hdfcbank: "HDFC Bank",
+  axisbank: "Axis Bank",
+  kotak: "Kotak Mahindra Bank",
+  indus: "IndusInd Bank",
+  barodampay: "Bank of Baroda",
+  pnb: "Punjab National Bank",
+  cnrb: "Canara Bank",
+  federal: "Federal Bank",
+  idfcfirst: "IDFC First Bank",
+  idfcbank: "IDFC First Bank",
+  yesbank: "Yes Bank",
+  cred: "CRED (Axis/Partner)",
+  jupiteraxis: "Jupiter (Axis Bank)",
+  slice: "Slice Payments",
+  fam: "FamPay",
+  freecharge: "Freecharge (Axis)",
+  airtel: "Airtel Payments Bank",
+  jio: "Jio Payments Bank",
+  postbank: "India Post Payments Bank",
+};
+
+const MCC_LABELS = {
+  "0000": "Personal / Peer-to-Peer",
+  "4121": "Taxi / Cab / Rideshare",
+  "4814": "Telecom / Recharge",
+  "5311": "Department Store",
+  "5411": "Grocery / Supermarket",
+  "5499": "Food & Convenience Store",
+  "5541": "Fuel / Petrol Station",
+  "5691": "Apparel / Clothing",
+  "5732": "Electronics / Appliances",
+  "5812": "Restaurant / Dining",
+  "5814": "Cafe / Quick-Service Food",
+  "5912": "Pharmacy / Medical Store",
+  "5999": "General Retail / Shop",
+  "7299": "Personal / Local Services",
+  "7399": "Business Services",
+  "8099": "Medical / Clinic Services",
+  "8299": "Education / Coaching",
+  "8398": "Charitable / Donation",
+  "9399": "Government / Civic Fee",
+};
+
+function parseTlvMap(str) {
+  const out = {};
+  let i = 0;
+  while (i + 4 <= str.length) {
+    const tag = str.slice(i, i + 2);
+    const lenStr = str.slice(i + 2, i + 4);
+    if (!/^\d{2}$/.test(tag) || !/^\d{2}$/.test(lenStr)) return null;
+    const len = Number(lenStr);
+    const valStart = i + 4;
+    if (valStart + len > str.length) return null;
+    out[tag] = str.slice(valStart, valStart + len);
+    i = valStart + len;
+  }
+  return i === str.length ? out : null;
+}
+
+function parseBharatQr(raw) {
+  if (!/^000201/.test(raw) || raw.length < 24 || raw.length > 1024) return null;
+  const top = parseTlvMap(raw);
+  if (!top || top["00"] !== "01") return null;
+
+  let pa = "";
+  let aid = "";
+  let orgid = "";
+  for (const tag of ["26", "27", "28"]) {
+    if (!top[tag]) continue;
+    const sub = parseTlvMap(top[tag]);
+    if (sub && sub["01"]) {
+      aid = sub["00"] || aid;
+      pa = sub["01"] || pa;
+      orgid = sub["02"] || orgid;
+      break;
     }
   }
+
+  const pn = top["59"] || "";
+  const hasUpiSignal = /@/.test(pa) || /upi|npci/i.test(aid);
+  if (!pa && !hasUpiSignal) return null;
+
+  const add = top["62"] ? parseTlvMap(top["62"]) || {} : {};
+  const mcc = top["52"] || "";
+  const curCode = top["53"] === "356" ? "INR" : top["53"] || "INR";
+  const amount = top["54"] || "";
+  const city = top["60"] || "";
+  const postalCode = top["61"] || "";
+
+  return {
+    format: "bharatqr",
+    action: "pay",
+    pa,
+    pn,
+    am: amount,
+    cu: curCode,
+    tn: add["08"] || add["03"] || "",
+    tr: add["05"] || add["01"] || "",
+    tid: add["07"] || "",
+    mc: mcc,
+    mobile: add["02"] || "",
+    city,
+    postalCode,
+    aid,
+    orgid,
+    sign: top["63"] || "",
+    signedFlag: false,
+    url: "",
+  };
+}
+
+function parseWrappedPaymentQuery(raw) {
+  const bqr = parseBharatQr(raw);
+  if (bqr) return bqr;
+
+  let working = raw.trim();
+  // Normalize tez://, gpay://, paytmmp://, phonepe://, and p.paytm.me / gpay.app.goo.gl wrappers
+  const isPaytmHttp = /^https?:\/\/(?:p\.paytm\.me|paytm\.me)\//i.test(working);
+  const isGpayHttp = /^https?:\/\/gpay\.app\.goo\.gl\//i.test(working);
+  const isNativeUpiScheme = /^(upi:\/\/|tez:\/\/|gpay:\/\/|upiglobal:\/\/|paytmmp:\/\/|phonepe:\/\/)/i.test(working);
+  if (!isNativeUpiScheme && !isPaytmHttp && !isGpayHttp) return null;
+
+  // Handle wrapped ?upi= or ?link= embedded inside wrapper URLs
+  try {
+    const preUrl = new URL(working.replace(/^[a-z]+:\/\//i, "https://"));
+    const inner = preUrl.searchParams.get("link") || preUrl.searchParams.get("upi") || preUrl.searchParams.get("url");
+    if (inner && /^(upi:\/\/|tez:\/\/|gpay:\/\/|paytmmp:\/\/)/i.test(inner.trim())) {
+      working = inner.trim();
+    }
+  } catch {
+    // ignore wrapper decode failure
+  }
+
+  let schemePrefix = "upi";
+  let action = "pay";
+  const schemeMatch = working.match(/^([a-z0-9+.-]+):\/\/([^?]*)(?:\?(.*))?$/i);
+  if (!schemeMatch) return null;
+
+  const rawScheme = schemeMatch[1].toLowerCase();
+  const pathPart = (schemeMatch[2] || "").toLowerCase();
+  const queryPart = schemeMatch[3] || "";
+  if (rawScheme === "tez" || rawScheme === "gpay") schemePrefix = "gpay";
+  else if (rawScheme === "paytmmp" || isPaytmHttp) schemePrefix = "paytm";
+  else if (rawScheme === "phonepe") schemePrefix = "phonepe";
+  else if (isGpayHttp) schemePrefix = "gpay";
+
+  if (pathPart.includes("collect")) action = "collect";
+  else if (pathPart.includes("mandate")) action = "mandate";
+  else action = "pay";
+
+  const params = new URLSearchParams(queryPart);
+  const pa = safeDecode(params.get("pa") || params.get("vpa") || params.get("recipient") || "");
+  const pn = safeDecode(params.get("pn") || params.get("name") || params.get("merchantName") || "");
+  const mobile = safeDecode(params.get("mobile") || params.get("phone") || params.get("mn") || "");
+
+  // If https://paytm.me/... or https://gpay.app.goo.gl/... has NO UPI/payee params, treat it as regular URL instead
+  if ((isPaytmHttp || isGpayHttp) && !pa && !pn && !mobile) {
+    return null;
+  }
+
+  // Paytm cash_wallet?featuretype=sendmoneymobile&recipient=9876543210&pn=...
+  if (!pa && !mobile && !pn && !params.get("am")) {
+    if (rawScheme === "upi" || rawScheme === "tez" || rawScheme === "gpay" || rawScheme === "paytmmp") {
+      return {
+        format: schemePrefix,
+        action,
+        pa: "",
+        pn: "",
+        am: "",
+        cu: "INR",
+        tn: "",
+        tr: "",
+        tid: "",
+        mc: "",
+        mobile: "",
+        aid: "",
+        orgid: "",
+        sign: "",
+        signedFlag: false,
+        url: "",
+      };
+    }
+    return null;
+  }
+
+  return {
+    format: schemePrefix,
+    action,
+    pa,
+    pn,
+    am: safeDecode(params.get("am") || params.get("mam") || ""),
+    cu: (safeDecode(params.get("cu")) || "INR").toUpperCase(),
+    tn: safeDecode(params.get("tn") || params.get("comment") || params.get("remarks") || ""),
+    tr: safeDecode(params.get("tr") || ""),
+    tid: safeDecode(params.get("tid") || ""),
+    mc: safeDecode(params.get("mc") || params.get("mcc") || ""),
+    mode: safeDecode(params.get("mode") || ""),
+    purpose: safeDecode(params.get("purpose") || ""),
+    orgid: safeDecode(params.get("orgid") || ""),
+    mid: safeDecode(params.get("mid") || ""),
+    msid: safeDecode(params.get("msid") || ""),
+    gstIn: safeDecode(params.get("gstIn") || params.get("gstin") || ""),
+    invoiceNo: safeDecode(params.get("invoiceNo") || ""),
+    mobile,
+    aid: safeDecode(params.get("aid") || ""),
+    sign: safeDecode(params.get("sign") || ""),
+    signedFlag: Boolean(params.get("sign")),
+    url: safeDecode(params.get("url") || ""),
+    city: "",
+    postalCode: "",
+  };
+}
+
+function detectUpiAppAndBank(info) {
+  const paLower = (info.pa || "").toLowerCase();
+  const atIdx = paLower.indexOf("@");
+  const vpaUser = atIdx !== -1 ? paLower.slice(0, atIdx) : paLower;
+  const handle = atIdx !== -1 ? paLower.slice(atIdx + 1) : "";
+  const aidLower = (info.aid || "").toLowerCase();
+
+  let appName = "UPI Payment";
+  const isPaytmMerchantPrefix = /^paytmqr|^paytm[-._]/i.test(vpaUser);
+  if (
+    info.format === "paytm" ||
+    handle === "paytm" ||
+    /^pt(?:sbi|hdfc|axis|yes)$/i.test(handle) ||
+    isPaytmMerchantPrefix ||
+    info.orgid === "159002"
+  ) {
+    appName = isPaytmMerchantPrefix || (info.mc && info.mc !== "0000") ? "Paytm Business QR" : "Paytm";
+  } else if (
+    info.format === "gpay" ||
+    /^ok(?:axis|icici|hdfcbank|sbi)$/i.test(handle) ||
+    /^okbiz(?:axis|icici|hdfcbank|sbi)$/i.test(handle) ||
+    aidLower.startsWith("ugicag")
+  ) {
+    appName = /^okbiz/i.test(handle) ? "Google Pay for Business" : "Google Pay (GPay)";
+  } else if (info.format === "phonepe" || /^(ybl|ibl|axl)$/i.test(handle)) {
+    appName = "PhonePe";
+  } else if (/^(apl|yapl|rapl)$/i.test(handle)) {
+    appName = "Amazon Pay";
+  } else if (handle === "upi") {
+    appName = "BHIM UPI";
+  } else if (handle === "cred") {
+    appName = "CRED Pay";
+  } else if (handle === "slice") {
+    appName = "Slice";
+  } else if (handle === "fam") {
+    appName = "FamPay";
+  } else if (handle && UPI_HANDLE_BANKS[handle]) {
+    appName = `${UPI_HANDLE_BANKS[handle]} UPI`;
+  } else if (info.format === "bharatqr") {
+    appName = "BharatQR / UPI";
+  }
+
+  const bankName = UPI_HANDLE_BANKS[handle] || (handle ? `PSP @${handle}` : "UPI PSP Handle");
+  const isMerchant = Boolean(
+    isPaytmMerchantPrefix ||
+      /^okbiz/i.test(handle) ||
+      (info.mc && info.mc !== "0000") ||
+      info.mid ||
+      info.msid ||
+      info.gstIn ||
+      info.orgid ||
+      info.format === "bharatqr"
+  );
+  const accountType = isMerchant ? "Merchant / Business QR" : "Personal / Individual QR";
+
+  let phoneHint = "";
+  const explicitMob = (info.mobile || "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+  if (/^[6-9]\d{9}$/.test(explicitMob)) {
+    phoneHint = `+91 ${explicitMob}`;
+  } else {
+    const cleanVpaDigits = vpaUser.replace(/^91(?=[6-9]\d{9}$)/, "");
+    if (/^[6-9]\d{9}$/.test(cleanVpaDigits)) {
+      phoneHint = `+91 ${cleanVpaDigits} (from UPI ID)`;
+    }
+  }
+
+  return { appName, bankName, accountType, vpaUser, handle, phoneHint, isMerchant };
+}
+
+function parsePayment(raw) {
+  const upi = parseWrappedPaymentQuery(raw);
+  if (upi) {
+    const meta = detectUpiAppAndBank(upi);
+    const payeeName = upi.pn || (meta.phoneHint ? `UPI User (${meta.phoneHint})` : "Unnamed Recipient");
+    const vpa = upi.pa || (upi.mobile ? `${upi.mobile} (Mobile Wallet)` : "Unknown VPA");
+    const actionLabel =
+      upi.action === "collect"
+        ? "Collect Request (Pull Money)"
+        : upi.action === "mandate"
+        ? "AutoPay Mandate"
+        : "Direct Pay";
+    const mcCode = (upi.mc || "").trim();
+    const categoryLabel = mcCode ? `${MCC_LABELS[mcCode] || "Merchant"} (MCC ${mcCode})` : "Personal / Peer-to-Peer";
+    const amountLabel = upi.am ? `${upi.am} ${upi.cu || "INR"}` : "Open Amount (You choose)";
+    const qrVerStatus = upi.signedFlag ? "Signed NPCI Secure QR" : "Static Unsigned QR";
+
+    const fields = {
+      "Person / Payee": payeeName,
+      "Payment App": meta.appName,
+      "UPI ID (VPA)": vpa,
+      "Partner Bank": meta.bankName,
+      "Account Type": meta.accountType,
+      ...(meta.phoneHint ? { "Phone Number": meta.phoneHint } : {}),
+      Amount: amountLabel,
+      "Request Mode": actionLabel,
+      ...(mcCode ? { Category: categoryLabel } : {}),
+      ...(upi.tn ? { "Transaction Note": upi.tn } : {}),
+      ...(upi.tr ? { "Reference ID": upi.tr } : {}),
+      ...(upi.tid ? { "Transaction ID": upi.tid } : {}),
+      ...(upi.city ? { City: upi.city + (upi.postalCode ? ` (${upi.postalCode})` : "") } : {}),
+      ...(upi.gstIn ? { GSTIN: upi.gstIn } : {}),
+      "QR Verification": qrVerStatus,
+      ...(upi.url ? { "Embedded URL": upi.url } : {}),
+    };
+
+    const paymentDetails = {
+      protocol: upi.format === "bharatqr" ? "BharatQR UPI" : "UPI Payment",
+      action: upi.action,
+      actionType: actionLabel,
+      appName: meta.appName,
+      payeeName,
+      vpa,
+      vpaUser: meta.vpaUser,
+      handle: meta.handle,
+      bankName: meta.bankName,
+      accountType: meta.accountType,
+      isMerchant: meta.isMerchant,
+      phoneHint: meta.phoneHint || undefined,
+      merchantCategory: categoryLabel,
+      mcc: mcCode || undefined,
+      amount: amountLabel,
+      hasFixedAmount: Boolean(upi.am),
+      numericAmount: upi.am ? Number(upi.am) : undefined,
+      currency: upi.cu || "INR",
+      note: upi.tn || undefined,
+      refId: upi.tr || upi.tid || undefined,
+      verifiedQr: upi.signedFlag,
+      city: upi.city || undefined,
+      gstIn: upi.gstIn || undefined,
+      merchantUrl: upi.url || undefined,
+    };
+
+    const label =
+      upi.action === "collect"
+        ? `${meta.appName} Collect Request`
+        : upi.action === "mandate"
+        ? `${meta.appName} AutoPay Mandate`
+        : /\bQR$/i.test(meta.appName)
+        ? meta.appName
+        : `${meta.appName} QR`;
+
+    return {
+      type: "payment",
+      label,
+      summary: upi.am
+        ? `Pay ${upi.am} ${upi.cu || "INR"} to ${payeeName} (${vpa}) via ${meta.appName}`
+        : `${meta.appName} to ${payeeName} (${vpa})`,
+      raw,
+      url: upi.url && /^https?:\/\//i.test(upi.url) ? upi.url : undefined,
+      fields,
+      paymentDetails,
+    };
+  }
+
   const m = raw.match(/^(bitcoin|ethereum|solana|litecoin|tron|ton):([^?]+)(?:\?(.*))?$/i);
   const net = m ? m[1].toUpperCase() : "CRYPTO";
   const addr = m ? m[2] : raw;
   const params = m?.[3] ? new URLSearchParams(m[3]) : null;
   const amount = params?.get("amount") || params?.get("value");
-  const fields = { Network: net, Address: addr };
-  if (amount) fields.Amount = amount;
+  const fields = {
+    Network: net,
+    Address: addr,
+    ...(amount ? { Amount: amount } : {}),
+  };
   return {
     type: "payment",
     label: `${net} Payment URI`,
@@ -140,6 +529,16 @@ function parsePayment(raw) {
       : `${net} wallet address ${addr.slice(0, 18)}...`,
     raw,
     fields,
+    paymentDetails: {
+      protocol: `${net} Crypto`,
+      appName: `${net} Wallet`,
+      payeeName: addr,
+      vpa: addr,
+      accountType: "Crypto Wallet Address",
+      amount: amount ? `${amount} ${net}` : "Open Amount",
+      hasFixedAmount: Boolean(amount),
+      actionType: "Crypto Transfer",
+    },
   };
 }
 
@@ -297,11 +696,9 @@ function normalizeUrlInput(input) {
     return t.replace(/^hxxp/i, "http");
   }
   if (/^https?:\/\//i.test(t)) return t;
-  // IPv4 bare URL e.g. 192.168.1.50/login or 203.0.113.5:8080/auth
   if (/^(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?(?:[/:?#]\S*)?$/i.test(t)) {
     return `http://${t}`;
   }
-  // Bare domain with any valid 2-24 char TLD (not a file extension or version string)
   if (
     /^(?:www\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]{2,24}(?::\d{1,5})?(?:[/:?#]\S*)?$/i.test(
       t
@@ -361,8 +758,17 @@ function parsePayload(rawContent) {
   }
 
   if (/^WIFI:/i.test(t)) return parseWifi(t);
-  if (/^(upi:\/\/|bitcoin:|ethereum:|solana:|litecoin:|tron:|ton:)/i.test(t)) {
-    return parsePayment(t);
+  if (
+    /^(upi:\/\/|tez:\/\/|gpay:\/\/|upiglobal:\/\/|paytmmp:\/\/|phonepe:\/\/|bitcoin:|ethereum:|solana:|litecoin:|tron:|ton:)/i.test(t) ||
+    /^000201/.test(t) ||
+    /^https?:\/\/(?:p\.paytm\.me|paytm\.me|gpay\.app\.goo\.gl)\//i.test(t)
+  ) {
+    if (/^https?:\/\//i.test(t) || /^000201/.test(t)) {
+      const wrapped = parseWrappedPaymentQuery(t);
+      if (wrapped) return parsePayment(t);
+    } else {
+      return parsePayment(t);
+    }
   }
   if (/^BEGIN:VCARD/i.test(t)) return parseVcard(t);
   if (/^MECARD:/i.test(t)) return parseMecard(t);
@@ -430,7 +836,9 @@ function parsePayload(rawContent) {
   };
 }
 
-const MODEL_VERSION = "TabScan-ML-v3.0";
+// =========================================================================
+// ML Features, Brand Spoofing & Exact Repeat Key Helpers
+// =========================================================================
 
 const BRANDS = [
   { brand: "github", officialDomains: ["github.com", "github.dev", "github.blog", "github.community", "githubusercontent.com", "githubassets.com", "githubstatus.com", "githubnext.com", "ghcr.io", "git.io"], allowTypoMatch: true },
@@ -481,7 +889,6 @@ const BRANDS = [
   { brand: "phonepe", officialDomains: ["phonepe.com"], allowTypoMatch: true },
 ];
 
-// Multi-tenant hosting & form platforms: NEVER blindly trusted because anyone can host phishing pages on them!
 const MULTI_TENANT_HOSTS = new Set([
   "github.io", "gitlab.io", "pages.dev", "workers.dev", "vercel.app",
   "netlify.app", "firebaseapp.com", "web.app", "azurewebsites.net",
@@ -495,7 +902,6 @@ const MULTI_TENANT_HOSTS = new Set([
   "codepen.io", "codesandbox.io", "huggingface.co",
 ]);
 
-// Verified root reputable domains (multi-tenant platforms intentionally excluded!)
 const TRUSTED_DOMAINS = new Set([
   ...BRANDS.flatMap((b) => b.officialDomains),
   "gitlab.com", "bitbucket.org", "codeberg.org", "sourceforge.net",
@@ -790,7 +1196,6 @@ function detectBrandImpersonation(hostname, registrable, pathname, search, isTru
       return { kind: "host_spoof", brand, officialDomain: official };
     }
 
-    // Concatenated brand + lure words (e.g., paypalsecure, appleverify, googlelogin)
     if (
       brand.length >= 5 &&
       !SAFE_BRAND_WORDS.has(regLabel) &&
@@ -802,7 +1207,6 @@ function detectBrandImpersonation(hostname, registrable, pathname, search, isTru
       }
     }
 
-    // Edit-distance-1 typosquatting
     if (
       entry.allowTypoMatch &&
       brand.length >= 5 &&
@@ -816,7 +1220,6 @@ function detectBrandImpersonation(hostname, registrable, pathname, search, isTru
       }
     }
 
-    // Brand inside URL path alongside lure keywords or impersonated domain string
     const pathClean = pathname.toLowerCase();
     if (
       (pathClean.split("/").filter(Boolean).includes(brand) && hasLureContext) ||
@@ -892,6 +1295,78 @@ function extractEmbeddedRedirectTarget(urlObj) {
   return null;
 }
 
+function canonicalizeUrlKey(urlStr) {
+  try {
+    const u = new URL(urlStr.trim());
+    const proto = u.protocol.toLowerCase();
+    const host = u.hostname.toLowerCase();
+    const port =
+      u.port && !((proto === "https:" && u.port === "443") || (proto === "http:" && u.port === "80"))
+        ? `:${u.port}`
+        : "";
+    let path = u.pathname || "/";
+    if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+    return `url:${proto}//${host}${port}${path}${u.search}`;
+  } catch {
+    return `raw:${String(urlStr || "").trim()}`;
+  }
+}
+
+function getCanonicalScanKeys(rawContent, resolvedUrl = null, payload = null) {
+  const keys = [];
+  const push = (k) => {
+    if (k && !keys.includes(k)) keys.push(k);
+  };
+  const trimmed = (rawContent || "").trim();
+  const parsed = payload || (trimmed ? parsePayload(trimmed) : null);
+
+  if (resolvedUrl && /^https?:\/\//i.test(resolvedUrl)) {
+    push(canonicalizeUrlKey(resolvedUrl));
+  }
+  if (parsed?.url && /^https?:\/\//i.test(parsed.url)) {
+    push(canonicalizeUrlKey(parsed.url));
+  } else {
+    const norm = normalizeUrlInput(trimmed);
+    if (norm) push(canonicalizeUrlKey(norm));
+  }
+  if (parsed?.type === "payment" && parsed.paymentDetails?.vpa) {
+    const vpaLower = String(parsed.paymentDetails.vpa).toLowerCase();
+    const act = (parsed.paymentDetails.action || "pay").toLowerCase();
+    if (vpaLower && !vpaLower.startsWith("unknown")) {
+      push(`upi:${act}:${vpaLower}`);
+      push(`upi_vpa:${vpaLower}`);
+    }
+  }
+  if (trimmed) {
+    push(`raw:${trimmed.slice(0, 512)}`);
+  }
+  return keys;
+}
+
+function lookupSeenTarget(onlineModel, keys, allowTrusted = false) {
+  const seen = onlineModel?.seenTargets;
+  if (!seen || !Array.isArray(keys)) return null;
+  for (const k of keys) {
+    const hit = seen[k];
+    if (!hit) continue;
+    if (hit.userFeedback === "false_positive") continue;
+    if (allowTrusted && hit.verdict === "safe" && !hit.flaggedCount) continue;
+    if (hit.verdict === "dangerous" || hit.verdict === "caution" || hit.flaggedCount > 0 || hit.userFeedback === "confirmed_scam") {
+      return hit;
+    }
+  }
+  return null;
+}
+
+function lookupAnySeen(onlineModel, keys) {
+  const seen = onlineModel?.seenTargets;
+  if (!seen || !Array.isArray(keys)) return null;
+  for (const k of keys) {
+    if (seen[k]) return seen[k];
+  }
+  return null;
+}
+
 function runMlClassifier(ctx, onlineModel) {
   const {
     url,
@@ -915,6 +1390,7 @@ function runMlClassifier(ctx, onlineModel) {
     hasNonStandardPort,
     hasEmbeddedRedirect,
     source,
+    seenFlaggedHit,
   } = ctx;
 
   const hostname = url.hostname.toLowerCase();
@@ -934,7 +1410,6 @@ function runMlClassifier(ctx, onlineModel) {
   const deltas = onlineModel?.featureDeltas || {};
   const domainPrior = onlineModel?.domainPriors?.[hostname] ?? onlineModel?.domainPriors?.[registrable] ?? 0;
 
-  // Calibrated baseline (-2.05) + feature weights + online adaptive deltas
   let logit = -2.05;
   const signals = [];
   const addWeight = (feature, label, baseImpact) => {
@@ -951,6 +1426,17 @@ function runMlClassifier(ctx, onlineModel) {
     addWeight("reputation_prior", `Verified reputable domain (${registrable})`, -3.1);
   } else if (STANDARD_REPUTABLE_TLDS.has(tld) && phishingKeywordCount === 0 && !isMultiTenant) {
     addWeight("standard_tld_prior", `Standard reputable TLD (.${tld})`, -0.2);
+  }
+
+  if (seenFlaggedHit && !isAllowlisted) {
+    const wasUnsafe = seenFlaggedHit.verdict === "dangerous" || seenFlaggedHit.userFeedback === "confirmed_scam";
+    const repWeight = wasUnsafe ? 4.9 : 3.05;
+    logit += repWeight;
+    signals.push({
+      feature: "exact_repeat_flagged_target",
+      label: `Exact repeat of previously flagged ${seenFlaggedHit.verdict === "dangerous" ? "unsafe" : "suspicious"} destination (seen ${seenFlaggedHit.totalCount || 1}x)`,
+      impact: repWeight,
+    });
   }
 
   if (!isTrusted && Math.abs(domainPrior) >= 0.08) {
@@ -1057,14 +1543,15 @@ function runMlClassifier(ctx, onlineModel) {
     .sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact))
     .slice(0, 4);
 
-  const featureSummary =
-    scamProbability < 25
-      ? isTrusted
-        ? `Verified reputable domain (${registrable}) · ${scamProbability}% ML risk`
-        : `Clean lexical & structural profile · ${scamProbability}% ML risk`
-      : scamProbability < 60
-      ? `Moderate risk signals (${scamProbability}% ML scam probability)`
-      : `High-confidence scam indicators (${scamProbability}% ML scam probability)`;
+  const featureSummary = seenFlaggedHit && !isAllowlisted
+    ? `Repeat flagged destination (seen ${seenFlaggedHit.totalCount || 1}x before) · ${scamProbability}% ML risk`
+    : scamProbability < 25
+    ? isTrusted
+      ? `Verified reputable domain (${registrable}) · ${scamProbability}% ML risk`
+      : `Clean lexical & structural profile · ${scamProbability}% ML risk`
+    : scamProbability < 60
+    ? `Moderate risk signals (${scamProbability}% ML scam probability)`
+    : `High-confidence scam indicators (${scamProbability}% ML scam probability)`;
 
   return {
     modelVersion: MODEL_VERSION,
@@ -1107,6 +1594,9 @@ function evaluateUrl(targetUrl, anchorText, sourcePageUrl, allowlistDomains, rea
     return c.length > 0 && (hostname === c || hostname.endsWith(`.${c}`));
   });
   const trusted = isTrustedHost(hostname, allowlistDomains);
+
+  const urlKey = canonicalizeUrlKey(targetUrl);
+  const seenFlaggedHit = lookupSeenTarget(onlineModel, [urlKey, `raw:${targetUrl}`], true);
 
   let sameOrigin = false;
   if (sourcePageUrl) {
@@ -1365,6 +1855,7 @@ function evaluateUrl(targetUrl, anchorText, sourcePageUrl, allowlistDomains, rea
       hasNonStandardPort,
       hasEmbeddedRedirect,
       source,
+      seenFlaggedHit,
     },
     onlineModel
   );
@@ -1375,7 +1866,7 @@ function evaluateUrl(targetUrl, anchorText, sourcePageUrl, allowlistDomains, rea
       reasons.push({
         code: "ML_RISK_ELEVATED",
         severity: mlAssessment.scamProbability >= 60 ? "high" : "medium",
-        title: `ML Classifier flagged suspicious URL pattern (${mlAssessment.scamProbability}% risk)`,
+        title: `ML Classifier flagged suspicious pattern (${mlAssessment.scamProbability}% risk)`,
         detail: `${top.label}. Review destination carefully before opening.`,
         penalty: Math.min(48, Math.round(mlAssessment.scamProbability * 0.6)),
       });
@@ -1384,6 +1875,58 @@ function evaluateUrl(targetUrl, anchorText, sourcePageUrl, allowlistDomains, rea
 
   const isCleanTrusted = trusted && parsed.protocol === "https:" && reasons.length === 0;
   return { hostname, isShortener, isTrusted: isCleanTrusted, mlAssessment };
+}
+
+function evaluatePaymentMl(payload, reasons, seenFlaggedHit, allowTrusted = false) {
+  const pd = payload.paymentDetails || {};
+  const signals = [];
+  let logit = pd.verifiedQr && pd.isMerchant ? -1.75 : -0.9;
+
+  if (pd.action === "collect") {
+    logit += 4.2;
+    signals.push({ feature: "upi_collect_request", label: "Collect request pulls funds on PIN entry", impact: 4.2 });
+  } else if (pd.action === "mandate") {
+    logit += 3.1;
+    signals.push({ feature: "upi_mandate", label: "Recurring AutoPay mandate trigger", impact: 3.1 });
+  }
+  const hasCritical = reasons.some((r) => r.severity === "critical");
+  if (hasCritical) {
+    logit += 2.8;
+    signals.push({ feature: "payment_lure_or_spoof", label: "Suspicious lure/support impersonation in payment QR", impact: 2.8 });
+  }
+  if (!pd.verifiedQr && pd.hasFixedAmount && pd.numericAmount >= 1000) {
+    logit += 0.9;
+    signals.push({ feature: "unsigned_fixed_amount", label: "Unsigned static QR with pre-filled amount", impact: 0.9 });
+  }
+  if (seenFlaggedHit && !allowTrusted) {
+    const wasUnsafe = seenFlaggedHit.verdict === "dangerous" || seenFlaggedHit.userFeedback === "confirmed_scam";
+    const w = wasUnsafe ? 4.4 : 2.6;
+    logit += w;
+    signals.push({
+      feature: "exact_repeat_flagged_payment",
+      label: `Exact repeat of previously flagged payment QR (seen ${seenFlaggedHit.totalCount || 1}x)`,
+      impact: w,
+    });
+  }
+  if (signals.length === 0) {
+    signals.push({ feature: "payment_verify", label: `${pd.appName || "Payment"} QR destination verification`, impact: 0.35 });
+  }
+
+  const prob = sigmoid(logit);
+  const scamProbability = Math.max(12, Math.min(99, Math.round(prob * 100)));
+  const confidence = Math.max(64, Math.min(99, Math.round(52 + Math.abs(prob - 0.5) * 94)));
+  return {
+    modelVersion: MODEL_VERSION,
+    scamProbability,
+    confidence,
+    trustedDomainMatch: false,
+    sameOriginNavigation: false,
+    featureSummary: seenFlaggedHit && !allowTrusted
+      ? `Previously flagged payment QR (${pd.vpa || "UPI"}) seen ${seenFlaggedHit.totalCount || 1}x · ${scamProbability}% ML risk`
+      : `${pd.appName || "Payment"} QR to ${pd.payeeName || "recipient"} · ${scamProbability}% ML risk`,
+    topSignals: signals.slice(0, 4),
+    activeFeatures: signals.map((s) => s.feature),
+  };
 }
 
 function hashId(source, raw) {
@@ -1410,6 +1953,9 @@ function analyzeScan(input, onlineModel = null) {
   } = input;
 
   const payload = parsePayload(rawContent);
+  const canonicalKeys = getCanonicalScanKeys(rawContent, resolvedUrl, payload);
+  const seenFlaggedHit = lookupSeenTarget(onlineModel, canonicalKeys, false);
+  const anySeen = lookupAnySeen(onlineModel, canonicalKeys);
   const reasons = [];
   let payloadPenalty = 0;
 
@@ -1465,17 +2011,62 @@ function analyzeScan(input, onlineModel = null) {
       payloadPenalty += 26;
     }
   } else if (payload.type === "payment") {
-    const note = (payload.fields.Note || "").toLowerCase();
-    const lureNote = /(kyc|refund|prize|winner|verify|urgent|tax|customs|fee|claim|airdrop)/i.test(note);
-    const p = lureNote ? 60 : 32;
-    reasons.push({
-      code: "PAYMENT_VERIFY",
-      severity: lureNote ? "critical" : "medium",
-      title: lureNote ? "Suspicious payment lure detected" : "Financial payment request",
-      detail: `Double-check recipient (${payload.fields["Payee Name"] || payload.fields.Address || "payee"}) before authorizing payment.`,
-      penalty: p,
-    });
-    payloadPenalty += p;
+    const pd = payload.paymentDetails || {};
+    const combinedPayText = `${pd.payeeName || ""} ${pd.vpa || ""} ${pd.note || ""}`.toLowerCase();
+    const lurePay = /(kyc|refund|prize|winner|verify|urgent|tax|customs|fee|claim|cashback|airdrop|bonus|lottery|reward|otp|overdue|suspend)/i.test(
+      combinedPayText
+    );
+    const spoofSupport = /(support|helpdesk|care|official|customer[\s_-]*care|service[\s_-]*desk|gpay[\s_-]*team|paytm[\s_-]*team|bank[\s_-]*team)/i.test(
+      `${pd.payeeName || ""} ${pd.vpaUser || ""}`
+    );
+
+    if (pd.action === "collect") {
+      reasons.push({
+        code: "UPI_COLLECT_TRAP",
+        severity: "critical",
+        title: "UPI Collect Request — entering PIN SENDS money!",
+        detail: `${pd.payeeName || pd.vpa || "Sender"} initiated a Collect Request. Approving it debits money from your account—never use it to receive funds.`,
+        penalty: 84,
+      });
+      payloadPenalty += 84;
+    } else if (pd.action === "mandate") {
+      reasons.push({
+        code: "UPI_MANDATE_AUTOPAY",
+        severity: "critical",
+        title: "Recurring UPI AutoPay Mandate request",
+        detail: `Authorizes repeated future debits to "${pd.payeeName || pd.vpa}". Verify carefully before confirming.`,
+        penalty: 72,
+      });
+      payloadPenalty += 72;
+    }
+
+    if (lurePay || spoofSupport) {
+      const p = lurePay && spoofSupport ? 74 : 62;
+      reasons.push({
+        code: "PAYMENT_LURE",
+        severity: "critical",
+        title: spoofSupport ? "Fake support/refund UPI payee spoofing" : "Suspicious cashback/KYC payment lure",
+        detail: `Recipient "${pd.payeeName || pd.vpa}" uses refund/KYC/support scam wording. Real companies never ask you to scan a QR and enter your UPI PIN to receive money.`,
+        penalty: p,
+      });
+      payloadPenalty += p;
+    } else if (pd.action !== "collect" && pd.action !== "mandate") {
+      const p = pd.verifiedQr && pd.isMerchant
+        ? 14
+        : !pd.verifiedQr && pd.hasFixedAmount && pd.numericAmount >= 2000
+        ? 34
+        : 26;
+      reasons.push({
+        code: "PAYMENT_VERIFY",
+        severity: pd.verifiedQr && pd.isMerchant ? "info" : "medium",
+        title: pd.verifiedQr && pd.isMerchant
+          ? `Signed ${pd.appName || "Payment"} Merchant — Confirm Payee`
+          : `Verify ${pd.appName || "Payment"} recipient before paying`,
+        detail: `Pays "${pd.payeeName || payload.fields["Payee ID"] || payload.fields.Address || "payee"}" (${pd.vpa || ""}) · ${pd.amount || "Open amount"}.`,
+        penalty: p,
+      });
+      payloadPenalty += p;
+    }
   } else if (payload.type === "sms" || payload.type === "phone") {
     const msg = (payload.fields.Message || "").toLowerCase();
     const hasLure = Boolean(payload.url) || /(otp|code|bank|pin|verify|confirm|password)/i.test(msg);
@@ -1538,6 +2129,8 @@ function analyzeScan(input, onlineModel = null) {
       cleanTrusted = res.isTrusted;
       mlAssessment = res.mlAssessment;
     }
+  } else if (payload.type === "payment") {
+    mlAssessment = evaluatePaymentMl(payload, reasons, seenFlaggedHit, false);
   }
 
   if (resolvedUrl && payload.url && resolvedUrl !== payload.url) {
@@ -1596,20 +2189,86 @@ function analyzeScan(input, onlineModel = null) {
     }
   }
 
-  // Combine rule penalties and ML probability smoothly so strong rule hits cannot be masked
+  // Exact Repeat Flagging directly inside analyzeScan when ML model knows this exact item was flagged before
+  let exactRepeatPreMatch;
+  if (seenFlaggedHit && (!cleanTrusted || seenFlaggedHit.userFeedback === "confirmed_scam") && seenFlaggedHit.userFeedback !== "false_positive") {
+    const prevWasUnsafe = seenFlaggedHit.verdict === "dangerous" || seenFlaggedHit.userFeedback === "confirmed_scam";
+    const priorVerdictWord = prevWasUnsafe ? "Unsafe" : "Suspicious";
+    const seenCount = seenFlaggedHit.totalCount || 1;
+    const pen = prevWasUnsafe ? 72 : 42;
+    exactRepeatPreMatch = {
+      matched: true,
+      exactMatch: true,
+      similarity: 100,
+      matchedPatternId: seenFlaggedHit.id || hashId(source, rawContent),
+      matchedArchetype: seenFlaggedHit.payloadType === "payment" ? "Previously Flagged Payment QR" : "Previously Flagged Destination",
+      previousVerdict: seenFlaggedHit.verdict,
+      previousEncounters: seenCount,
+      lastSeenAt: seenFlaggedHit.lastSeenAt,
+      sampleTarget: seenFlaggedHit.target || displayTarget || payload.summary,
+      userConfirmed: seenFlaggedHit.userFeedback === "confirmed_scam",
+      riskPenalty: pen,
+      explanation: `This exact ${source === "qr" ? "QR code" : "link"} was already scanned before (${seenCount}×) and marked ${priorVerdictWord}. Automatically flagged again by TabScan ML.`,
+    };
+    if (!reasons.some((r) => r.code === "REPEAT_EXACT_MATCH")) {
+      reasons.unshift({
+        code: "REPEAT_EXACT_MATCH",
+        severity: prevWasUnsafe ? "critical" : "high",
+        title: `Previously Flagged ${source === "qr" ? "QR Code" : "Link"} Seen Again (${seenCount}×)`,
+        detail: exactRepeatPreMatch.explanation,
+        penalty: pen,
+      });
+    }
+    if (!mlAssessment) {
+      mlAssessment = {
+        modelVersion: MODEL_VERSION,
+        scamProbability: prevWasUnsafe ? 92 : 68,
+        confidence: 95,
+        trustedDomainMatch: false,
+        sameOriginNavigation: false,
+        featureSummary: `Exact repeat of previously flagged ${priorVerdictWord.toLowerCase()} item (${seenCount}× before)`,
+        topSignals: [
+          {
+            feature: "exact_repeat_flagged_target",
+            label: exactRepeatPreMatch.explanation,
+            impact: prevWasUnsafe ? 4.8 : 2.95,
+          },
+        ],
+        activeFeatures: ["exact_repeat_flagged_target"],
+      };
+    } else {
+      const floorProb = prevWasUnsafe ? 88 : 66;
+      if (mlAssessment.scamProbability < floorProb) {
+        mlAssessment = { ...mlAssessment, scamProbability: floorProb };
+      }
+    }
+  }
+
   const maxRulePenalty = reasons.reduce((acc, r) => Math.max(acc, r.penalty || 0), 0);
   const sumRulePenalties = reasons.reduce((acc, r) => acc + (r.penalty || 0), 0);
   let score;
   if (mlAssessment) {
     const mlScore = 100 - mlAssessment.scamProbability;
     const ruleScore = Math.max(0, 100 - Math.round(maxRulePenalty * 0.85 + Math.max(0, sumRulePenalties - maxRulePenalty) * 0.45));
-    score = Math.max(0, Math.min(100, Math.min(mlScore, ruleScore) - payloadPenalty - (threatFeedMatch ? 95 : 0)));
+    const extraPayloadPenalty = payload.type === "payment" ? 0 : payloadPenalty;
+    score = Math.max(0, Math.min(100, Math.min(mlScore, ruleScore) - extraPayloadPenalty - (threatFeedMatch ? 95 : 0)));
   } else {
     score = Math.max(0, Math.min(100, 100 - sumRulePenalties));
   }
 
+  if (exactRepeatPreMatch) {
+    const floorCap =
+      seenFlaggedHit.verdict === "dangerous" || seenFlaggedHit.userFeedback === "confirmed_scam" ? 22 : 58;
+    score = Math.min(score, floorCap);
+  }
+
   const hasCritical = reasons.some((r) => r.severity === "critical");
-  const verdict = hasCritical || score < 45 ? "dangerous" : score < 76 ? "caution" : "safe";
+  const verdict =
+    hasCritical || score < 45
+      ? "dangerous"
+      : score < 76 || Boolean(exactRepeatPreMatch)
+      ? "caution"
+      : "safe";
 
   if (reasons.length === 0) {
     reasons.push({
@@ -1629,28 +2288,41 @@ function analyzeScan(input, onlineModel = null) {
     });
   }
 
-  const headline =
-    verdict === "dangerous"
-      ? source === "qr"
-        ? "Dangerous QR Code Detected"
-        : "Dangerous Link Detected"
-      : verdict === "caution"
-      ? source === "qr"
-        ? "Proceed with Caution — Review QR Payload"
-        : "Suspicious or Masked Link"
+  const headline = exactRepeatPreMatch
+    ? verdict === "dangerous"
+      ? `Previously Flagged Unsafe ${source === "qr" ? "QR" : "Link"} Seen Again`
+      : `Previously Flagged Suspicious ${source === "qr" ? "QR" : "Link"} Seen Again`
+    : verdict === "dangerous"
+    ? source === "qr"
+      ? "Dangerous QR Code Detected"
+      : "Dangerous Link Detected"
+    : verdict === "caution"
+    ? payload.type === "payment"
+      ? `${payload.paymentDetails?.appName || "Payment"}${/\bqr$/i.test(payload.paymentDetails?.appName || "") ? "" : " QR"} — Verify Recipient`
       : source === "qr"
-      ? "Safe QR Code"
-      : "Safe to Click";
+      ? "Proceed with Caution — Review QR Payload"
+      : "Suspicious or Masked Link"
+    : payload.type === "payment"
+    ? `${payload.paymentDetails?.appName || "Payment"}${/qr$/i.test(payload.paymentDetails?.appName || "") ? "" : " QR"} — Recipient Verified`
+    : source === "qr"
+    ? "Safe QR Code"
+    : "Safe to Click";
 
-  const recommendation =
-    verdict === "dangerous"
-      ? "Do not trust or authorize this destination. High-risk phishing, spoofing, or malware indicators were found."
-      : verdict === "caution"
-      ? "Verify the decoded destination and details above before opening."
-      : `No malicious indicators found. Passed ${MODEL_VERSION} and transport checks.`;
+  const recommendation = exactRepeatPreMatch
+    ? "TabScan's ML model recognized this exact QR code or link from an earlier suspicious/unsafe scan."
+    : verdict === "dangerous"
+    ? "Do not trust or authorize this destination. High-risk phishing, spoofing, or malware indicators were found."
+    : verdict === "caution"
+    ? payload.type === "payment"
+      ? "Check the decoded recipient name, UPI ID, and amount above before entering any PIN."
+      : "Verify the decoded destination and details above before opening."
+    : `No malicious indicators found. Passed ${MODEL_VERSION} and transport checks.`;
 
   return {
     id: hashId(source, rawContent),
+    canonicalKey: canonicalKeys[0],
+    canonicalKeys,
+    seenBeforeCount: anySeen ? anySeen.totalCount || 1 : 0,
     source,
     rawContent,
     displayTarget: displayTarget || payload.summary,
@@ -1662,6 +2334,7 @@ function analyzeScan(input, onlineModel = null) {
     headline,
     recommendation,
     reasons,
+    repeatScamMatch: exactRepeatPreMatch,
     sourcePageUrl,
     sourcePageTitle,
     anchorText,
@@ -1671,17 +2344,21 @@ function analyzeScan(input, onlineModel = null) {
   };
 }
 
-function applyThreatHit(analysis, threatFeedMatch) {
-  return analyzeScan({
-    source: analysis.source,
-    rawContent: analysis.rawContent,
-    anchorText: analysis.anchorText,
-    resolvedUrl: analysis.resolvedUrl,
-    redirectChain: analysis.redirectChain,
-    sourcePageUrl: analysis.sourcePageUrl,
-    sourcePageTitle: analysis.sourcePageTitle,
-    threatFeedMatch,
-  });
+function applyThreatHit(analysis, threatFeedMatch, allowlistDomains = [], onlineModel = null) {
+  return analyzeScan(
+    {
+      source: analysis.source,
+      rawContent: analysis.rawContent,
+      anchorText: analysis.anchorText,
+      resolvedUrl: analysis.resolvedUrl,
+      redirectChain: analysis.redirectChain,
+      sourcePageUrl: analysis.sourcePageUrl,
+      sourcePageTitle: analysis.sourcePageTitle,
+      allowlistDomains,
+      threatFeedMatch,
+    },
+    onlineModel
+  );
 }
 
 function isKnownShortener(urlStr) {
@@ -1694,7 +2371,7 @@ function isKnownShortener(urlStr) {
 }
 
 // =========================================================================
-// Continuous Looping Feedback + Online Adaptive ML Model
+// Continuous Looping Feedback + Exact Repeat Memory + Online Adaptive ML
 // =========================================================================
 
 const BRAND_MATCH_LIST = [
@@ -1762,31 +2439,41 @@ function classifyArchetype(analysis) {
 
 function extractPattern(analysis, feedbackState = "auto_observed") {
   const target = analysis.resolvedUrl || analysis.payload.url || analysis.rawContent;
+  const canonicalKeys =
+    analysis.canonicalKeys || getCanonicalScanKeys(analysis.rawContent, analysis.resolvedUrl, analysis.payload);
   let hostTemplate = "";
   let pathTemplate = "";
   let queryKeys = [];
   let tld;
-  try {
-    const u = new URL(target);
-    hostTemplate = templatize(u.hostname);
-    pathTemplate =
-      "/" +
-      u.pathname
-        .split("/")
-        .filter(Boolean)
-        .map((seg) =>
-          /^\d+$/.test(seg) || /^[0-9a-f-]{8,}$/i.test(seg) || seg.length > 24
-            ? "{id}"
-            : templatize(seg)
-        )
-        .join("/");
-    queryKeys = Array.from(new Set(Array.from(u.searchParams.keys()).map((k) => k.toLowerCase()))).sort();
-    const parts = u.hostname.toLowerCase().split(".");
-    if (parts.length >= 2) tld = `.${parts[parts.length - 1]}`;
-  } catch {
-    hostTemplate = templatize(analysis.payload.type);
-    pathTemplate = templatize(target.slice(0, 80));
-    queryKeys = Object.keys(analysis.payload.fields).map((k) => k.toLowerCase()).sort();
+  if (analysis.payload.type === "payment" && !/^https?:\/\//i.test(target)) {
+    hostTemplate = templatize(analysis.payload.paymentDetails?.vpa || analysis.payload.paymentDetails?.payeeName || "payment");
+    const appSlug = (analysis.payload.paymentDetails?.appName || "upi").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    pathTemplate = `${appSlug}/${analysis.payload.paymentDetails?.action || "pay"}`;
+    queryKeys = Object.keys(analysis.payload.fields || {}).map((k) => k.toLowerCase()).sort();
+    if (analysis.payload.paymentDetails?.handle) tld = `@${analysis.payload.paymentDetails.handle}`;
+  } else {
+    try {
+      const u = new URL(target);
+      hostTemplate = templatize(u.hostname);
+      pathTemplate =
+        "/" +
+        u.pathname
+          .split("/")
+          .filter(Boolean)
+          .map((seg) =>
+            /^\d+$/.test(seg) || /^[0-9a-f-]{8,}$/i.test(seg) || seg.length > 24
+              ? "{id}"
+              : templatize(seg)
+          )
+          .join("/");
+      queryKeys = Array.from(new Set(Array.from(u.searchParams.keys()).map((k) => k.toLowerCase()))).sort();
+      const parts = u.hostname.toLowerCase().split(".");
+      if (parts.length >= 2) tld = `.${parts[parts.length - 1]}`;
+    } catch {
+      hostTemplate = templatize(analysis.payload.paymentDetails?.vpa || analysis.payload.type);
+      pathTemplate = templatize(target.slice(0, 80));
+      queryKeys = Object.keys(analysis.payload.fields).map((k) => k.toLowerCase()).sort();
+    }
   }
 
   const brandText = `${target} ${analysis.anchorText || ""} ${analysis.payload.summary}`;
@@ -1794,7 +2481,7 @@ function extractPattern(analysis, feedbackState = "auto_observed") {
   const ruleCodes = Array.from(
     new Set(
       analysis.reasons
-        .filter((r) => r.code !== "REPEAT_SCAM_PATTERN" && r.penalty > 0)
+        .filter((r) => r.code !== "REPEAT_SCAM_PATTERN" && r.code !== "REPEAT_EXACT_MATCH" && r.penalty > 0)
         .map((r) => r.code)
     )
   ).sort();
@@ -1813,6 +2500,8 @@ function extractPattern(analysis, feedbackState = "auto_observed") {
 
   return {
     id: analysis.id,
+    canonicalKey: canonicalKeys[0],
+    canonicalKeys,
     source: analysis.source,
     payloadType: analysis.payload.type,
     lureArchetype: classifyArchetype(analysis),
@@ -1837,53 +2526,45 @@ function computeSimilarity(a, b) {
   if (a.payloadType !== b.payloadType && (!a.brandTarget || a.brandTarget !== b.brandTarget)) {
     return 0;
   }
-  // Prevent generic shortener domain alone from false-matching unrelated short links
-  const aIsGenericShortener = URL_SHORTENERS.has(a.hostTemplate);
-  const bIsGenericShortener = URL_SHORTENERS.has(b.hostTemplate);
+  if (a.payloadType === "payment" && b.payloadType === "payment") {
+    const scamCodes = new Set(["UPI_COLLECT_TRAP", "UPI_MANDATE_AUTOPAY", "PAYMENT_LURE", "DANGEROUS_EMBEDDED_SCHEME"]);
+    const aHasScam = a.ruleCodes.some((c) => scamCodes.has(c));
+    const bHasScam = b.ruleCodes.some((c) => scamCodes.has(c));
+    const sameVpa = Boolean(a.hostTemplate && a.hostTemplate === b.hostTemplate);
+    if (!sameVpa && !(aHasScam && bHasScam) && !(b.feedbackState === "confirmed_scam" && a.brandTarget && a.brandTarget === b.brandTarget)) {
+      return 0;
+    }
+  }
+  const aIsGenericShortener = URL_SHORTENERS.has((a.hostTemplate || "").replace(/^www\./, ""));
+  const bIsGenericShortener = URL_SHORTENERS.has((b.hostTemplate || "").replace(/^www\./, ""));
   if (aIsGenericShortener && bIsGenericShortener && b.feedbackState !== "confirmed_scam") {
     return 0;
   }
 
-  let score = 0;
+  let tri = jaccard(a.trigrams, b.trigrams);
+  const aIsMultiTenant = isMultiTenantHost(a.hostTemplate || "");
+  const bIsMultiTenant = isMultiTenantHost(b.hostTemplate || "");
+  if (aIsMultiTenant && bIsMultiTenant && a.hostTemplate !== b.hostTemplate) {
+    tri *= 0.45;
+  }
+  const rules = jaccard(a.ruleCodes, b.ruleCodes);
+  const qJac =
+    a.queryKeys.length || b.queryKeys.length
+      ? jaccard(a.queryKeys, b.queryKeys)
+      : 0.4;
+  const hostSim = a.hostTemplate === b.hostTemplate && !aIsGenericShortener ? 1 : 0;
+  const pathSim = a.pathTemplate === b.pathTemplate ? 1 : 0;
+
   let weightSum = 0;
+  let scoreAcc = 0;
+  scoreAcc += 0.44 * tri; weightSum += 0.44;
+  scoreAcc += 0.24 * rules; weightSum += 0.24;
+  scoreAcc += 0.14 * qJac; weightSum += 0.14;
+  scoreAcc += 0.18 * (0.65 * hostSim + 0.35 * pathSim); weightSum += 0.18;
 
-  const triSim = jaccard(a.trigrams, b.trigrams);
-  score += triSim * 35;
-  weightSum += 35;
-
-  weightSum += 22;
-  if (a.hostTemplate && b.hostTemplate && !(aIsGenericShortener && bIsGenericShortener)) {
-    if (a.hostTemplate === b.hostTemplate) {
-      score += 22;
-    } else {
-      score += jaccard(toTrigrams(a.hostTemplate), toTrigrams(b.hostTemplate)) * 22;
-    }
-  }
-
-  weightSum += 15;
-  if (a.pathTemplate && b.pathTemplate) {
-    if (a.pathTemplate === b.pathTemplate && a.pathTemplate !== "/") {
-      score += 15;
-    } else {
-      score += jaccard(toTrigrams(a.pathTemplate), toTrigrams(b.pathTemplate)) * 15;
-    }
-  }
-
-  weightSum += 12;
-  if (a.queryKeys.length > 0 && b.queryKeys.length > 0) {
-    score += jaccard(a.queryKeys, b.queryKeys) * 12;
-  } else if (a.payloadType === b.payloadType && a.payloadType !== "url") {
-    score += 6;
-  }
-
-  weightSum += 16;
-  if (a.ruleCodes.length > 0 && b.ruleCodes.length > 0) {
-    score += jaccard(a.ruleCodes, b.ruleCodes) * 16;
-  }
-
-  let pct = weightSum > 0 ? (score / weightSum) * 100 : 0;
+  let pct = (scoreAcc / weightSum) * 100;
   if (a.brandTarget && b.brandTarget && a.brandTarget === b.brandTarget && (a.ruleCodes.length > 0 || b.feedbackState === "confirmed_scam")) {
-    pct += 16;
+    pct += 10;
   }
   if (a.lureArchetype === b.lureArchetype && a.payloadType === b.payloadType && (a.ruleCodes.length > 0 || b.feedbackState === "confirmed_scam")) {
     pct += 8;
@@ -1897,6 +2578,7 @@ function computeSimilarity(a, b) {
 const SIM_THRESHOLD_RISKY = 62;
 const SIM_THRESHOLD_SAFE = 72;
 const MAX_PATTERNS = 600;
+const MAX_SEEN_TARGETS = 2000;
 
 function sanitizePatterns(patterns, allowlistDomains = []) {
   return patterns.filter((p) => {
@@ -1915,7 +2597,44 @@ function createEmptyOnlineModel() {
     lastLearnedAt: 0,
     domainPriors: {},
     featureDeltas: {},
+    seenTargets: {},
   };
+}
+
+function seedSeenTargetsFromHistory(model, history = []) {
+  const next = {
+    ...createEmptyOnlineModel(),
+    ...(model || {}),
+    domainPriors: { ...(model?.domainPriors || {}) },
+    featureDeltas: { ...(model?.featureDeltas || {}) },
+    seenTargets: { ...(model?.seenTargets || {}) },
+  };
+  if (!Array.isArray(history) || history.length === 0) return next;
+  let added = 0;
+  for (const item of history) {
+    if (!item || !item.rawContent) continue;
+    const keys = item.canonicalKeys || getCanonicalScanKeys(item.rawContent, item.resolvedUrl, item.payload);
+    const k = keys[0];
+    if (!k || next.seenTargets[k]) continue;
+    next.seenTargets[k] = {
+      id: item.id,
+      key: k,
+      target: String(item.displayTarget || item.rawContent).slice(0, 160),
+      source: item.source || "link",
+      lastSource: item.source || "link",
+      payloadType: item.payload?.type || "url",
+      verdict: item.verdict || "safe",
+      score: typeof item.score === "number" ? item.score : 50,
+      flaggedCount: item.verdict && item.verdict !== "safe" ? Math.max(1, item.scanCount || 1) : 0,
+      totalCount: item.scanCount || 1,
+      firstSeenAt: item.timestamp || Date.now(),
+      lastSeenAt: item.lastSeenAt || item.timestamp || Date.now(),
+      userFeedback: item.userFeedback || null,
+    };
+    added++;
+    if (added >= MAX_SEEN_TARGETS) break;
+  }
+  return next;
 }
 
 function updateOnlineModel(model, analysis, explicitLabel = null) {
@@ -1924,6 +2643,7 @@ function updateOnlineModel(model, analysis, explicitLabel = null) {
     ...(model || {}),
     domainPriors: { ...(model?.domainPriors || {}) },
     featureDeltas: { ...(model?.featureDeltas || {}) },
+    seenTargets: { ...(model?.seenTargets || {}) },
   };
 
   const now = Date.now();
@@ -1956,6 +2676,71 @@ function updateOnlineModel(model, analysis, explicitLabel = null) {
     next.safeObserved += 1;
   }
 
+  // Update exact target memory for immediate repeat recognition
+  const keys =
+    analysis.canonicalKeys || getCanonicalScanKeys(analysis.rawContent, analysis.resolvedUrl, analysis.payload);
+  const storeKeys = keys.filter((k) => !k.startsWith("upi_vpa:")).slice(0, 3);
+  if (analysis.payload?.type === "payment" && analysis.payload.paymentDetails?.vpa) {
+    const vpaKey = `upi_vpa:${String(analysis.payload.paymentDetails.vpa).toLowerCase()}`;
+    if (!storeKeys.includes(vpaKey) && (analysis.verdict !== "safe" || explicitLabel === "false_positive")) {
+      storeKeys.push(vpaKey);
+    }
+  }
+  const isRisky = explicitLabel === "confirmed_scam" || (explicitLabel !== "false_positive" && analysis.verdict !== "safe");
+  for (const k of storeKeys) {
+    const prev = next.seenTargets[k];
+    if (explicitLabel === "false_positive") {
+      next.seenTargets[k] = {
+        id: analysis.id,
+        key: k,
+        target: String(analysis.displayTarget || analysis.rawContent).slice(0, 160),
+        source: prev?.source || analysis.source,
+        lastSource: analysis.source,
+        payloadType: analysis.payload?.type || "url",
+        verdict: "safe",
+        score: Math.max(analysis.score || 94, 94),
+        flaggedCount: 0,
+        totalCount: (prev?.totalCount || 0) + 1,
+        firstSeenAt: prev?.firstSeenAt || now,
+        lastSeenAt: now,
+        userFeedback: "false_positive",
+      };
+    } else {
+      const stickyVerdict =
+        prev?.userFeedback === "confirmed_scam" || analysis.verdict === "dangerous" || prev?.verdict === "dangerous"
+          ? "dangerous"
+          : analysis.verdict === "caution" || prev?.verdict === "caution"
+          ? "caution"
+          : "safe";
+      next.seenTargets[k] = {
+        id: analysis.id,
+        key: k,
+        target: String(analysis.displayTarget || analysis.rawContent).slice(0, 160),
+        source: prev?.source || analysis.source,
+        lastSource: analysis.source,
+        payloadType: analysis.payload?.type || "url",
+        verdict: stickyVerdict,
+        score: Math.min(prev?.score ?? 100, analysis.score ?? 50),
+        flaggedCount: (prev?.flaggedCount || 0) + (isRisky ? 1 : 0),
+        totalCount: (prev?.totalCount || 0) + 1,
+        firstSeenAt: prev?.firstSeenAt || now,
+        lastSeenAt: now,
+        userFeedback: explicitLabel || prev?.userFeedback || null,
+      };
+    }
+  }
+
+  // Prune seenTargets if above MAX_SEEN_TARGETS (evict oldest entries first)
+  const seenKeys = Object.keys(next.seenTargets);
+  if (seenKeys.length > MAX_SEEN_TARGETS) {
+    seenKeys
+      .sort((a, b) => (next.seenTargets[a]?.lastSeenAt || 0) - (next.seenTargets[b]?.lastSeenAt || 0))
+      .slice(0, seenKeys.length - MAX_SEEN_TARGETS)
+      .forEach((k) => {
+        delete next.seenTargets[k];
+      });
+  }
+
   const targetUrl = analysis.resolvedUrl || analysis.payload?.url;
   if (targetUrl && /^https?:\/\//i.test(targetUrl)) {
     try {
@@ -1969,10 +2754,9 @@ function updateOnlineModel(model, analysis, explicitLabel = null) {
         if (Math.abs(updated) >= 0.01) {
           next.domainPriors[key] = updated;
         }
-        // Keep domainPriors bounded to 1500 entries
-        const keys = Object.keys(next.domainPriors);
-        if (keys.length > 1500) {
-          delete next.domainPriors[keys[0]];
+        const keysDom = Object.keys(next.domainPriors);
+        if (keysDom.length > 1500) {
+          delete next.domainPriors[keysDom[0]];
         }
       }
     } catch {
@@ -2010,6 +2794,8 @@ function updateOnlineModel(model, analysis, explicitLabel = null) {
 function applyLoopingFeedback(analysis, patterns, allowlistDomains = [], onlineModel = null) {
   const cleanPatterns = sanitizePatterns(patterns, allowlistDomains);
   const pat = extractPattern(analysis);
+  const keys =
+    analysis.canonicalKeys || getCanonicalScanKeys(analysis.rawContent, analysis.resolvedUrl, analysis.payload);
 
   let trusted = !!analysis.mlAssessment?.trustedDomainMatch;
   if (!trusted && analysis.payload.url) {
@@ -2021,17 +2807,20 @@ function applyLoopingFeedback(analysis, patterns, allowlistDomains = [], onlineM
     }
   }
 
-  if (
+  // Check if user previously marked this exact destination safe ("false_positive")
+  const fpHit =
     !analysis.threatFeedMatch &&
     cleanPatterns.find(
       (p) =>
         p.feedbackState === "false_positive" &&
         (p.id === pat.id ||
+          (p.canonicalKey && keys.includes(p.canonicalKey)) ||
           (p.payloadType === pat.payloadType &&
             p.hostTemplate === pat.hostTemplate &&
             (p.payloadType === "url" || p.pathTemplate === pat.pathTemplate)))
-    )
-  ) {
+    );
+  const seenFp = lookupAnySeen(onlineModel, keys);
+  if (!analysis.threatFeedMatch && (fpHit || seenFp?.userFeedback === "false_positive")) {
     const safeAnalysis = {
       ...analysis,
       verdict: "safe",
@@ -2040,117 +2829,239 @@ function applyLoopingFeedback(analysis, patterns, allowlistDomains = [], onlineM
       recommendation:
         "You previously marked this destination as safe. Logged silently in your local history.",
       userFeedback: "false_positive",
+      repeatScamMatch: undefined,
     };
     const nextModel = updateOnlineModel(onlineModel, safeAnalysis);
     return { analysis: safeAnalysis, updatedPatterns: cleanPatterns, updatedModel: nextModel };
   }
 
+  // Exact pattern match check BEFORE skipping confirmed safe or checking fuzzy matches!
+  const candidates = cleanPatterns.filter(
+    (p) => p.feedbackState !== "false_positive" && (p.weight > 0 || p.feedbackState === "confirmed_scam" || p.verdict === "dangerous" || p.verdict === "caution")
+  );
+  const exactPatMatch = candidates.find(
+    (c) =>
+      c.id === pat.id ||
+      (c.canonicalKey && keys.includes(c.canonicalKey)) ||
+      (Array.isArray(c.canonicalKeys) && c.canonicalKeys.some((ck) => keys.includes(ck)))
+  );
+  const seenFlaggedHit = lookupSeenTarget(onlineModel, keys, false);
+
   if (
     trusted &&
     analysis.verdict === "safe" &&
     !analysis.threatFeedMatch &&
-    !cleanPatterns.find((p) => p.feedbackState === "confirmed_scam" && p.id === pat.id)
+    !exactPatMatch &&
+    !seenFlaggedHit
   ) {
     const nextModel = updateOnlineModel(onlineModel, analysis);
     return { analysis, updatedPatterns: cleanPatterns, updatedModel: nextModel };
   }
 
-  const candidates = cleanPatterns.filter(
-    (p) => p.feedbackState !== "false_positive" && p.weight > 0
-  );
-  let best = null;
-  for (const cand of candidates) {
-    if (cand.id === pat.id || (analysis.verdict === "safe" && cand.feedbackState !== "confirmed_scam")) {
-      continue;
-    }
-    const sim = computeSimilarity(pat, cand);
-    const threshold = analysis.verdict === "safe" ? SIM_THRESHOLD_SAFE : SIM_THRESHOLD_RISKY;
-    if (sim >= threshold && (!best || sim > best.similarity)) {
-      best = { pattern: cand, similarity: sim };
-    }
-  }
-
   let updatedAnalysis = analysis;
   const updatedPatterns = [...cleanPatterns];
 
-  if (best) {
-    const { pattern: matchedPat, similarity } = best;
-    const penalty = Math.min(
-      42,
-      Math.round((similarity / 100) * 32 * Math.min(1.35, matchedPat.weight))
+  if (exactPatMatch || seenFlaggedHit) {
+    const prevEncounters = Math.max(
+      exactPatMatch?.encounters || 0,
+      seenFlaggedHit?.flaggedCount || 0,
+      seenFlaggedHit?.totalCount || 0,
+      1
     );
+    const prevWasUnsafe =
+      exactPatMatch?.feedbackState === "confirmed_scam" ||
+      exactPatMatch?.verdict === "dangerous" ||
+      seenFlaggedHit?.userFeedback === "confirmed_scam" ||
+      seenFlaggedHit?.verdict === "dangerous";
+    const escalatedVerdict =
+      prevWasUnsafe || analysis.verdict === "dangerous" || prevEncounters >= 2 ? "dangerous" : "caution";
+    const penalty = escalatedVerdict === "dangerous" ? 72 : 42;
+    const cappedScore = escalatedVerdict === "dangerous" ? Math.min(analysis.score, 22) : Math.min(analysis.score, 56);
+    const archetype = exactPatMatch?.lureArchetype || pat.lureArchetype;
+    const sample = exactPatMatch?.sampleTarget || seenFlaggedHit?.target || pat.sampleTarget;
+    const lastSeenAt = Math.max(exactPatMatch?.lastSeenAt || 0, seenFlaggedHit?.lastSeenAt || 0) || Date.now();
+
     const repeatMatch = {
       matched: true,
-      similarity,
-      matchedPatternId: matchedPat.id,
-      matchedArchetype: matchedPat.lureArchetype,
-      previousEncounters: matchedPat.encounters,
-      lastSeenAt: matchedPat.lastSeenAt,
-      sampleTarget: matchedPat.sampleTarget,
-      userConfirmed: matchedPat.feedbackState === "confirmed_scam",
+      exactMatch: true,
+      similarity: 100,
+      matchedPatternId: exactPatMatch?.id || pat.id,
+      matchedArchetype: archetype,
+      previousVerdict: prevWasUnsafe ? "dangerous" : "caution",
+      previousEncounters: prevEncounters,
+      lastSeenAt,
+      sampleTarget: sample,
+      userConfirmed: exactPatMatch?.feedbackState === "confirmed_scam" || seenFlaggedHit?.userFeedback === "confirmed_scam",
       riskPenalty: penalty,
-      explanation: `${similarity}% similar to a ${matchedPat.lureArchetype} you encountered before (${matchedPat.sampleTarget} · seen ${matchedPat.encounters}×).`,
+      explanation: `Exact repeat! This ${analysis.source === "qr" ? "QR code" : "link"} (${sample}) was already scanned before as ${
+        prevWasUnsafe ? "Unsafe" : "Suspicious"
+      } (${prevEncounters}× prior) and was automatically flagged.`,
     };
-    const newScore = Math.max(4, analysis.score - penalty);
-    const newVerdict =
-      newScore < 50 || matchedPat.feedbackState === "confirmed_scam"
-        ? "dangerous"
-        : newScore < 76
-        ? "caution"
-        : analysis.verdict;
-    const alreadyHasRepeat = analysis.reasons.some((r) => r.code === "REPEAT_SCAM_PATTERN");
+
+    const filteredReasons = analysis.reasons.filter((r) => r.code !== "REPEAT_EXACT_MATCH" && r.code !== "REPEAT_SCAM_PATTERN");
+    const nextMl = analysis.mlAssessment
+      ? {
+          ...analysis.mlAssessment,
+          scamProbability: Math.max(
+            analysis.mlAssessment.scamProbability,
+            escalatedVerdict === "dangerous" ? 88 : 66
+          ),
+          confidence: Math.max(analysis.mlAssessment.confidence || 90, 95),
+          featureSummary: `Exact repeat of previously flagged ${prevWasUnsafe ? "unsafe" : "suspicious"} destination (${prevEncounters}× before)`,
+        }
+      : {
+          modelVersion: MODEL_VERSION,
+          scamProbability: escalatedVerdict === "dangerous" ? 90 : 68,
+          confidence: 95,
+          trustedDomainMatch: false,
+          sameOriginNavigation: false,
+          featureSummary: repeatMatch.explanation,
+          topSignals: [
+            {
+              feature: "exact_repeat_flagged_target",
+              label: repeatMatch.explanation,
+              impact: escalatedVerdict === "dangerous" ? 4.8 : 3.0,
+            },
+          ],
+          activeFeatures: ["exact_repeat_flagged_target"],
+        };
 
     updatedAnalysis = {
       ...analysis,
-      score: newScore,
-      verdict: newVerdict,
+      score: cappedScore,
+      verdict: escalatedVerdict,
       headline:
-        newVerdict === "dangerous"
-          ? `Recurring scam pattern detected (${similarity}% match)`
-          : `Similar to past suspicious QR/link (${similarity}% match)`,
+        escalatedVerdict === "dangerous"
+          ? `Previously Flagged Unsafe ${analysis.source === "qr" ? "QR" : "Link"} Seen Again`
+          : `Previously Flagged Suspicious ${analysis.source === "qr" ? "QR" : "Link"} Seen Again`,
       recommendation:
-        "TabScan's looping feedback model recognized this structure from a scam you saw earlier. Do not enter credentials or authorize payments.",
+        "TabScan's ML model recognized this exact QR code or link from an earlier flagged scan. Avoid entering credentials or authorizing payments.",
       repeatScamMatch: repeatMatch,
-      reasons: alreadyHasRepeat
-        ? analysis.reasons
-        : [
-            {
-              code: "REPEAT_SCAM_PATTERN",
-              severity: newVerdict === "dangerous" ? "critical" : "high",
-              title: `Similar Scam Seen Before (${similarity}% Match)`,
-              detail: repeatMatch.explanation,
-              penalty,
-            },
-            ...analysis.reasons,
-          ],
+      mlAssessment: nextMl,
+      reasons: [
+        {
+          code: "REPEAT_EXACT_MATCH",
+          severity: escalatedVerdict === "dangerous" ? "critical" : "high",
+          title: `Previously Flagged ${analysis.source === "qr" ? "QR Code" : "Link"} Seen Again (${prevEncounters}× Before)`,
+          detail: repeatMatch.explanation,
+          penalty,
+        },
+        ...filteredReasons,
+      ],
     };
 
-    const idx = updatedPatterns.findIndex((p) => p.id === matchedPat.id);
-    if (idx !== -1) {
-      updatedPatterns[idx] = {
-        ...updatedPatterns[idx],
-        encounters: updatedPatterns[idx].encounters + 1,
-        weight: Math.min(2, Number((updatedPatterns[idx].weight + 0.15).toFixed(2))),
-        lastSeenAt: Date.now(),
-      };
-    }
-  }
-
-  if (updatedAnalysis.verdict !== "safe" && !trusted) {
-    const existingIdx = updatedPatterns.findIndex((p) => p.id === pat.id);
-    const nextPat = extractPattern(updatedAnalysis, "auto_observed");
-    if (existingIdx !== -1) {
-      const prev = updatedPatterns[existingIdx];
-      updatedPatterns[existingIdx] = {
-        ...nextPat,
-        feedbackState: prev.feedbackState,
-        weight: Math.max(prev.weight, nextPat.weight),
-        encounters: prev.encounters + 1,
-        firstSeenAt: prev.firstSeenAt,
-        lastSeenAt: Date.now(),
-      };
+    if (exactPatMatch) {
+      const idx = updatedPatterns.findIndex((p) => p.id === exactPatMatch.id);
+      if (idx !== -1) {
+        updatedPatterns[idx] = {
+          ...updatedPatterns[idx],
+          verdict: escalatedVerdict,
+          encounters: updatedPatterns[idx].encounters + 1,
+          weight: Math.min(2, Number(((updatedPatterns[idx].weight || 0.8) + 0.15).toFixed(2))),
+          lastSeenAt: Date.now(),
+        };
+      }
     } else {
-      updatedPatterns.unshift(nextPat);
+      updatedPatterns.unshift(extractPattern(updatedAnalysis, seenFlaggedHit?.userFeedback === "confirmed_scam" ? "confirmed_scam" : "auto_observed"));
+    }
+  } else {
+    // Structural & Jaccard clone similarity across new burner domains
+    let best = null;
+    for (const cand of candidates) {
+      if (cand.id === pat.id || (analysis.verdict === "safe" && cand.feedbackState !== "confirmed_scam")) {
+        continue;
+      }
+      const sim = computeSimilarity(pat, cand);
+      const threshold = analysis.verdict === "safe" ? SIM_THRESHOLD_SAFE : SIM_THRESHOLD_RISKY;
+      if (sim >= threshold && (!best || sim > best.similarity)) {
+        best = { pattern: cand, similarity: sim };
+      }
+    }
+
+    if (best) {
+      const { pattern: matchedPat, similarity } = best;
+      const penalty = Math.min(
+        42,
+        Math.round((similarity / 100) * 32 * Math.min(1.35, matchedPat.weight))
+      );
+      const repeatMatch = {
+        matched: true,
+        exactMatch: false,
+        similarity,
+        matchedPatternId: matchedPat.id,
+        matchedArchetype: matchedPat.lureArchetype,
+        previousEncounters: matchedPat.encounters,
+        lastSeenAt: matchedPat.lastSeenAt,
+        sampleTarget: matchedPat.sampleTarget,
+        userConfirmed: matchedPat.feedbackState === "confirmed_scam",
+        riskPenalty: penalty,
+        explanation: `${similarity}% similar to a ${matchedPat.lureArchetype} you encountered before (${matchedPat.sampleTarget} · seen ${matchedPat.encounters}×).`,
+      };
+      const newScore = Math.max(4, analysis.score - penalty);
+      const newVerdict =
+        newScore < 50 || matchedPat.feedbackState === "confirmed_scam"
+          ? "dangerous"
+          : newScore < 76
+          ? "caution"
+          : analysis.verdict;
+      const alreadyHasRepeat = analysis.reasons.some((r) => r.code === "REPEAT_SCAM_PATTERN");
+
+      updatedAnalysis = {
+        ...analysis,
+        score: newScore,
+        verdict: newVerdict,
+        headline:
+          newVerdict === "dangerous"
+            ? `Recurring scam pattern detected (${similarity}% match)`
+            : `Similar to past suspicious QR/link (${similarity}% match)`,
+        recommendation:
+          "TabScan's looping feedback model recognized this structure from a scam you saw earlier. Do not enter credentials or authorize payments.",
+        repeatScamMatch: repeatMatch,
+        reasons: alreadyHasRepeat
+          ? analysis.reasons
+          : [
+              {
+                code: "REPEAT_SCAM_PATTERN",
+                severity: newVerdict === "dangerous" ? "critical" : "high",
+                title: `Similar Scam Seen Before (${similarity}% Match)`,
+                detail: repeatMatch.explanation,
+                penalty,
+              },
+              ...analysis.reasons,
+            ],
+      };
+
+      const idx = updatedPatterns.findIndex((p) => p.id === matchedPat.id);
+      if (idx !== -1) {
+        updatedPatterns[idx] = {
+          ...updatedPatterns[idx],
+          encounters: updatedPatterns[idx].encounters + 1,
+          weight: Math.min(2, Number((updatedPatterns[idx].weight + 0.15).toFixed(2))),
+          lastSeenAt: Date.now(),
+        };
+      }
+    }
+
+    const isRoutinePaymentCaution =
+      updatedAnalysis.payload.type === "payment" &&
+      updatedAnalysis.verdict === "caution" &&
+      !updatedAnalysis.reasons.some((r) => r.severity === "critical");
+    if (updatedAnalysis.verdict !== "safe" && !trusted && !isRoutinePaymentCaution) {
+      const existingIdx = updatedPatterns.findIndex((p) => p.id === pat.id || (p.canonicalKey && keys.includes(p.canonicalKey)));
+      const nextPat = extractPattern(updatedAnalysis, "auto_observed");
+      if (existingIdx !== -1) {
+        const prev = updatedPatterns[existingIdx];
+        updatedPatterns[existingIdx] = {
+          ...nextPat,
+          feedbackState: prev.feedbackState,
+          weight: Math.max(prev.weight, nextPat.weight),
+          encounters: prev.encounters + 1,
+          firstSeenAt: prev.firstSeenAt,
+          lastSeenAt: Date.now(),
+        };
+      } else {
+        updatedPatterns.unshift(nextPat);
+      }
     }
   }
 
@@ -2164,18 +3075,21 @@ function applyLoopingFeedback(analysis, patterns, allowlistDomains = [], onlineM
 
 function applyUserFeedback(analysis, label, patterns, onlineModel = null) {
   const pat = extractPattern(analysis, label);
+  const keys =
+    analysis.canonicalKeys || getCanonicalScanKeys(analysis.rawContent, analysis.resolvedUrl, analysis.payload);
   let nextPatterns = [...patterns];
   if (label === "false_positive") {
     nextPatterns = nextPatterns.filter(
       (p) =>
         !(
           p.feedbackState === "auto_observed" &&
-          p.payloadType === pat.payloadType &&
-          p.hostTemplate === pat.hostTemplate
+          (p.id === pat.id ||
+            (p.canonicalKey && keys.includes(p.canonicalKey)) ||
+            (p.payloadType === pat.payloadType && p.hostTemplate === pat.hostTemplate))
         )
     );
   }
-  const idx = nextPatterns.findIndex((p) => p.id === pat.id);
+  const idx = nextPatterns.findIndex((p) => p.id === pat.id || (p.canonicalKey && keys.includes(p.canonicalKey)));
   if (idx !== -1) {
     nextPatterns[idx] = {
       ...nextPatterns[idx],
@@ -2202,7 +3116,7 @@ function applyUserFeedback(analysis, label, patterns, onlineModel = null) {
           score: Math.min(analysis.score, 15),
           headline: "Confirmed scam — saved to feedback loop",
           recommendation:
-            "TabScan will immediately flag future QR codes or links with a similar structure.",
+            "TabScan will immediately flag this exact item and similar QR/link structures whenever they reappear.",
           userFeedback: "confirmed_scam",
         }
       : {
@@ -2211,7 +3125,7 @@ function applyUserFeedback(analysis, label, patterns, onlineModel = null) {
           score: Math.max(analysis.score, 94),
           headline: "Marked safe & trusted by you",
           recommendation:
-            "Saved as trusted in TabScan. Future visits to this site stay silent.",
+            "Saved as trusted in TabScan. Future visits to this destination stay silent.",
           userFeedback: "false_positive",
           repeatScamMatch: undefined,
         };
@@ -2224,7 +3138,65 @@ function applyUserFeedback(analysis, label, patterns, onlineModel = null) {
   };
 }
 
-// =========================================================================
+function localSimpleSummary(analysis) {
+  const kind = analysis.source === "qr" ? "QR code" : "link";
+  const label = analysis.verdict === "dangerous" ? "UNSAFE" : analysis.verdict === "caution" ? "SUSPICIOUS" : "SAFE";
+  if (analysis.repeatScamMatch?.exactMatch) {
+    const prevWord = analysis.repeatScamMatch.previousVerdict === "dangerous" ? "unsafe" : "suspicious";
+    return `Watch out: TabScan saw this exact ${kind} before and flagged it as ${prevWord} (${analysis.repeatScamMatch.previousEncounters}× prior). It is ${label}.`;
+  }
+  if (analysis.payload.type === "wifi") {
+    const ssid = analysis.payload.fields.SSID || "a Wi-Fi network";
+    const sec = analysis.payload.fields.Security || "unknown security";
+    return analysis.verdict === "safe"
+      ? `This QR code connects your device to Wi-Fi "${ssid}" (${sec}). It looks ${label}.`
+      : `This QR code asks your device to join Wi-Fi "${ssid}" (${sec}). It is ${label} because untrusted or open Wi-Fi networks can expose your browsing data.`;
+  }
+  if (analysis.payload.type === "payment") {
+    const pd = analysis.payload.paymentDetails || {};
+    const payee = pd.payeeName || analysis.payload.fields["Person / Payee"] || analysis.payload.fields["UPI ID (VPA)"] || analysis.payload.fields.Address || "an external recipient";
+    const appText = pd.appName ? ` via ${pd.appName}` : "";
+    const vpaText = pd.vpa ? ` (${pd.vpa})` : "";
+    const amt = pd.hasFixedAmount ? ` for ${pd.amount}` : "";
+    if (pd.action === "collect") {
+      return `DANGER: This is a UPI Collect Request from "${payee}"${vpaText}${appText}${amt}. Entering your UPI PIN will DEDUCT money, not receive it!`;
+    }
+    return `This ${kind} opens a${appText} payment to "${payee}"${vpaText}${amt}. Marked ${label} — verify the exact person and UPI ID before paying.`;
+  }
+  if (analysis.payload.type === "dangerous_scheme") {
+    return `This ${kind} tries to run hidden browser code (${analysis.payload.fields.Scheme || "script"}) instead of opening a normal website. It is UNSAFE — do not open it.`;
+  }
+  if (analysis.payload.type === "sms" || analysis.payload.type === "phone") {
+    return `This ${kind} tries to send a text or start a phone call (${analysis.payload.summary}). Marked ${label} — confirm the number before proceeding.`;
+  }
+  if (analysis.payload.type === "contact") {
+    return `This QR code shares a contact card (${analysis.payload.summary}). Verdict: ${label}.`;
+  }
+  if (analysis.payload.type === "calendar") {
+    return `This QR code adds a calendar event (${analysis.payload.summary}). Verdict: ${label}.`;
+  }
+
+  let host = analysis.displayTarget;
+  try {
+    host = new URL(analysis.resolvedUrl || analysis.payload.url || "").hostname;
+  } catch {
+    // keep displayTarget
+  }
+  if (analysis.repeatScamMatch?.matched) {
+    return `This ${kind} leads to "${host}" and looks ${analysis.repeatScamMatch.similarity}% like a scam you saw before. It is ${label} — do not enter passwords or pay.`;
+  }
+  if (analysis.verdict === "dangerous") {
+    const reason = analysis.reasons[0]?.title || "phishing or spoofing signs";
+    return `This ${kind} tries to send you to "${host}", which is UNSAFE (${reason.toLowerCase()}). Do not click or enter any personal details.`;
+  }
+  if (analysis.verdict === "caution") {
+    const reason = analysis.reasons[0]?.title || "unverified destination";
+    return `This ${kind} opens "${host}", which is SUSPICIOUS (${reason.toLowerCase()}). Check who sent it before trusting it.`;
+  }
+  return `This ${kind} opens "${host}". It looks SAFE with no signs of phishing, fake branding, or harmful downloads.`;
+}
+
+
 // Local Vault ZIP Builder & Simple Words Summarizer
 // =========================================================================
 
@@ -2382,54 +3354,6 @@ All data stays strictly local on your host computer (with an automatic 500 MB fa
 
 const NVIDIA_ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
 
-function localSimpleSummary(analysis) {
-  const kind = analysis.source === "qr" ? "QR code" : "link";
-  const label = analysis.verdict === "dangerous" ? "UNSAFE" : analysis.verdict === "caution" ? "SUSPICIOUS" : "SAFE";
-  if (analysis.payload.type === "wifi") {
-    const ssid = analysis.payload.fields.SSID || "a Wi-Fi network";
-    const sec = analysis.payload.fields.Security || "unknown security";
-    return analysis.verdict === "safe"
-      ? `This QR code connects your device to Wi-Fi "${ssid}" (${sec}). It looks ${label}.`
-      : `This QR code asks your device to join Wi-Fi "${ssid}" (${sec}). It is ${label} because untrusted or open Wi-Fi networks can expose your browsing data.`;
-  }
-  if (analysis.payload.type === "payment") {
-    const payee = analysis.payload.fields["Payee Name"] || analysis.payload.fields["Payee ID"] || analysis.payload.fields.Address || "an external recipient";
-    const amt = analysis.payload.fields.Amount ? ` for ${analysis.payload.fields.Amount}` : "";
-    return `This ${kind} opens a payment request to "${payee}"${amt}. Marked ${label} — double-check the person and amount before paying.`;
-  }
-  if (analysis.payload.type === "dangerous_scheme") {
-    return `This ${kind} tries to run hidden browser code (${analysis.payload.fields.Scheme || "script"}) instead of opening a normal website. It is UNSAFE — do not open it.`;
-  }
-  if (analysis.payload.type === "sms" || analysis.payload.type === "phone") {
-    return `This ${kind} tries to send a text or start a phone call (${analysis.payload.summary}). Marked ${label} — confirm the number before proceeding.`;
-  }
-  if (analysis.payload.type === "contact") {
-    return `This QR code shares a contact card (${analysis.payload.summary}). Verdict: ${label}.`;
-  }
-  if (analysis.payload.type === "calendar") {
-    return `This QR code adds a calendar event (${analysis.payload.summary}). Verdict: ${label}.`;
-  }
-
-  let host = analysis.displayTarget;
-  try {
-    host = new URL(analysis.resolvedUrl || analysis.payload.url || "").hostname;
-  } catch {
-    // keep displayTarget
-  }
-  if (analysis.repeatScamMatch?.matched) {
-    return `This ${kind} leads to "${host}" and looks ${analysis.repeatScamMatch.similarity}% like a scam you saw before. It is ${label} — do not enter passwords or pay.`;
-  }
-  if (analysis.verdict === "dangerous") {
-    const reason = analysis.reasons[0]?.title || "phishing or spoofing signs";
-    return `This ${kind} tries to send you to "${host}", which is UNSAFE (${reason.toLowerCase()}). Do not click or enter any personal details.`;
-  }
-  if (analysis.verdict === "caution") {
-    const reason = analysis.reasons[0]?.title || "unverified destination";
-    return `This ${kind} opens "${host}", which is SUSPICIOUS (${reason.toLowerCase()}). Check who sent it before trusting it.`;
-  }
-  return `This ${kind} opens "${host}". It looks SAFE with no signs of phishing, fake branding, or harmful downloads.`;
-}
-
 async function summarizeScan(analysis, opts) {
   const apiKey = (opts.apiKey || "").trim();
   const model = (opts.model || "nvidia/nemotron-3.5-bolt-e4b").trim();
@@ -2550,14 +3474,6 @@ async function summarizeAllHistory(history, opts) {
     clearTimeout(timer);
   }
 }
-
-
-const NVIDIA_MODELS = [
-  { id: "nvidia/nemotron-3.5-bolt-e4b", label: "NVIDIA Nemotron 3.5 Bolt (Fast)" },
-  { id: "meta/llama-3.3-70b-instruct", label: "Llama 3.3 70B Instruct (Most Detailed)" },
-  { id: "nvidia/llama-3.1-nemotron-nano-8b-v1", label: "NVIDIA Nemotron Nano 8B" },
-  { id: "mistralai/mistral-7b-instruct-v0.3", label: "Mistral 7B Instruct" },
-];
 
 
 globalScope.TabScanEngine = {

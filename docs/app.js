@@ -14,6 +14,16 @@
   const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const PRESETS = {
+    "gpay-qr": {
+      mode: "qr",
+      payload: "upi://pay?pa=rahul.sharma@okaxis&pn=Rahul%20Sharma&cu=INR",
+      anchor: "",
+    },
+    "paytm-qr": {
+      mode: "qr",
+      payload: "upi://pay?pa=paytmqr281005050101abc123@paytm&pn=Sharma%20Electronics&mc=5732&am=1499&cu=INR&sign=MEUCIQD",
+      anchor: "",
+    },
     "chatgpt-qr": {
       mode: "qr",
       payload: "https://devansh1723.github.io/my-phishing-site/",
@@ -1670,7 +1680,7 @@
       $("cam-open-btn").disabled = !getOpenableTarget(analysis);
       $("cam-status-pill").textContent = `Scanned: ${verdictLabel(analysis.verdict)}`;
 
-      $("cam-reasons").innerHTML = (analysis.reasons || []).length
+      const reasonsHtml = (analysis.reasons || []).length
         ? analysis.reasons
             .slice(0, 4)
             .map(
@@ -1679,6 +1689,14 @@
             )
             .join("")
         : `<li class="reason-item sev-safe"><strong>Clean QR payload</strong><span>Passed TabScan-ML-v3.0 checks.</span></li>`;
+      const fieldItems = Object.entries(analysis.payload?.fields || {})
+        .slice(0, 8)
+        .map(
+          ([k, v]) =>
+            `<li class="reason-item sev-safe"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(String(v))}</span></li>`,
+        )
+        .join("");
+      $("cam-reasons").innerHTML = `${fieldItems}${reasonsHtml}`;
 
       renderCamRecent();
     }

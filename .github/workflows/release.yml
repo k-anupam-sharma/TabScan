@@ -66,9 +66,11 @@ jobs:
             "Latest TabScan v${VERSION} Chromium extension bundle." \
             "" \
             "### Included in v${VERSION}" \
-            "- Website-matched popup and QR scanner UI with bundled local typography (\`Albert Sans\`, \`Be Vietnam Pro\`, \`JetBrains Mono\`)" \
+            "- In-extension live camera & image QR scanner inside the popup (no extra tab required)" \
+            "- Google Pay (GPay), Paytm, PhonePe, UPI & BharatQR parsing with full recipient/payee card breakdown" \
+            "- TabScan ML v3.0 + Looping Feedback Model with Exact Repeat auto-flagging for previously suspicious/unsafe links and QRs" \
+            "- Website-matched popup UI with bundled local typography (\`Albert Sans\`, \`Be Vietnam Pro\`, \`JetBrains Mono\`)" \
             "- Dual AI summary support via custom user NVIDIA API key or built-in Vercel backend fallback (\`https://tabscan-psi.vercel.app/api/explain\`)" \
-            "- Offline Camera & image QR decoder, TabScan ML v3.0 classifier, and Looping Feedback ML Model" \
             "- Zero telemetry and 500 MB local IndexedDB scan history vault with \`.ZIP\` / \`.JSON\` export" \
             > release-notes.md
 
