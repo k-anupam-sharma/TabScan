@@ -6,7 +6,7 @@
   <title>TabScan — Safe QR Code &amp; Link Checker</title>
   <meta
     name="description"
-    content="TabScan is a free, private browser extension that checks QR codes and links before you open them. Safe pages stay quiet; risky ones warn you right away."
+    content="TabScan is a free, private browser extension that checks QR codes and links before you open them—powered by on-device TabScan-ML-v3.0, a continuous Looping Feedback ML Model, and a 500 MB local vault."
   />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="stylesheet" href="./styles.css" />
@@ -42,8 +42,7 @@
         <span id="nav-depth-pill" class="nav-depth-pill">0% &bull; Home</span>
       </a>
       <nav class="sticky-links" aria-label="Section Navigation">
-        <a href="#overview">Why TabScan</a>
-        <a href="#capabilities">What It Does</a>
+        <a href="#how-it-works">How It Works</a>
         <a href="#features">Features</a>
         <a href="#tech-stack">Tech Stack</a>
         <a href="#testbench">Try It</a>
@@ -64,12 +63,11 @@
       </div>
       <nav class="mobile-drawer-links">
         <a href="#top">Home</a>
-        <a href="#overview">Why TabScan</a>
-        <a href="#capabilities">What It Does</a>
+        <a href="#how-it-works">How It Works</a>
         <a href="#features">Features</a>
         <a href="#tech-stack">Tech Stack</a>
-        <a href="#testbench">Try It Live</a>
-        <a href="./downloads.html">Download Extension</a>
+        <a href="#testbench">Try It</a>
+        <a href="./downloads.html">Download</a>
       </nav>
       <a href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip" class="btn-pill btn-lime" style="width:100%;margin-top:16px;">
         <span>Download Extension .ZIP</span>
@@ -79,7 +77,7 @@
 
   <main id="top">
     <!-- ======================================================================
-         HERO SECTION (Sky-Cloud Atmosphere + 14-Card 3D Circular Wheel)
+         1. HERO SECTION — 5-Second Pitch + 14-Card 3D Circular Wheel
          ====================================================================== -->
     <section class="hero-wrapper">
       <div class="container-wide">
@@ -104,8 +102,7 @@
             </a>
 
             <nav class="hero-nav-links" aria-label="Primary Navigation">
-              <a href="#overview">Why TabScan</a>
-              <a href="#capabilities">What It Does</a>
+              <a href="#how-it-works">How It Works</a>
               <a href="#features">Features</a>
               <a href="#tech-stack">Tech Stack</a>
               <a href="#testbench">Try It</a>
@@ -127,7 +124,7 @@
           <div class="hero-copy" data-px-y="0.16" data-px-scale="0.04">
             <div class="hero-kicker">
               <span class="hero-kicker-dot" aria-hidden="true"></span>
-              <span>FREE BROWSER EXTENSION &bull; PRIVATE &amp; AUTOMATIC</span>
+              <span>FREE BROWSER EXTENSION &bull; LOOPING FEEDBACK ML &bull; PRIVATE</span>
             </div>
 
             <h1 class="hero-title">
@@ -141,26 +138,21 @@
             </h1>
 
             <p class="hero-sub">
-              You can&rsquo;t read a QR code with your eyes&mdash;scammers know that. Add TabScan free to automatically check every QR, link, hover, and payment before you click.
+              TabScan checks QR codes and links before you open them. Safe pages stay silent, risky ones warn you clearly, and the built-in Looping Feedback ML Model learns as you browse.
             </p>
 
             <div class="hero-ctas">
               <a href="#testbench" class="btn-pill btn-sky-ghost" data-magnetic>
-                <span>Try Extension Live</span>
+                <span>Try It Live</span>
               </a>
               <a href="./downloads.html" class="btn-pill btn-lime" data-magnetic>
-                <span>Add to Browser &mdash; Free</span>
+                <span>Download Free</span>
                 <span class="arrow-badge" aria-hidden="true">
                   <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
                     <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 </span>
               </a>
-            </div>
-            <div class="hero-trust-strip" aria-label="Extension highlights">
-              <span>&#10003; 100% Free &amp; Private</span>
-              <span>&#10003; No Account Needed</span>
-              <span>&#10003; 30-Second Install</span>
             </div>
           </div>
 
@@ -193,19 +185,19 @@
                   </div>
                 </article>
 
-                <!-- Card 1: Dark -->
-                <article class="wheel-card wc-dark" data-wheel-idx="1" data-label="Learns As You Browse — remembers scam tricks even on brand-new sites" data-target="#features">
+                <!-- Card 1: Dark — Looping Feedback ML Model -->
+                <article class="wheel-card wc-dark" data-wheel-idx="1" data-label="Looping Feedback ML Model — learns from every scan & catches repeat scams on new domains" data-target="#features">
                   <div class="wc-head">
-                    <span class="wc-tag wc-tag-lime">SMART MEMORY</span>
-                    <span class="mono" style="font-size:0.64rem;color:#94a3b8;">LOOP</span>
+                    <span class="wc-tag wc-tag-lime">LOOPING ML</span>
+                    <span class="mono" style="font-size:0.64rem;color:#94a3b8;">ADAPTIVE</span>
                   </div>
                   <div>
                     <div class="wc-stat" style="color:#d8ff54;">600+</div>
-                    <div class="wc-title">Remembers Scams</div>
-                    <p class="wc-desc" style="margin-top:5px;">Spots repeat scam tricks on new domains.</p>
+                    <div class="wc-title">Looping Feedback ML</div>
+                    <p class="wc-desc" style="margin-top:5px;">Learns scam shapes &amp; stops repeat tricks on new domains.</p>
                   </div>
                   <div class="wc-foot" style="border-top-color:rgba(255,255,255,0.12);">
-                    <span>Auto learns</span>
+                    <span>Auto + feedback</span>
                     <span>See how &rarr;</span>
                   </div>
                 </article>
@@ -231,7 +223,7 @@
                 <article class="wheel-card wc-white" data-wheel-idx="3" data-label="25+ Safety Checks — scores every link from 0 to 100 on your device" data-preset="paypal-spoof">
                   <div class="wc-head">
                     <span class="wc-tag wc-tag-dark">SCORE 0-100</span>
-                    <span class="mono" style="font-size:0.64rem;color:#0270ce;">FAST</span>
+                    <span class="mono" style="font-size:0.64rem;color:#0270ce;">ML v3.0</span>
                   </div>
                   <div>
                     <div class="wc-stat" style="color:#0270ce;">25+</div>
@@ -252,7 +244,7 @@
                 </article>
 
                 <!-- Card 4: Lime -->
-                <article class="wheel-card wc-lime" data-wheel-idx="4" data-label="500 MB Local Storage — keeps your scan history strictly on your computer" data-target="#testbench" data-tab="vault">
+                <article class="wheel-card wc-lime" data-wheel-idx="4" data-label="500 MB Local Vault — keeps your scan history strictly on your computer" data-target="#testbench" data-tab="vault">
                   <div class="wc-head">
                     <span class="wc-tag wc-tag-dark">YOUR DATA</span>
                     <span class="mono" style="font-size:0.64rem;">PRIVATE</span>
@@ -290,18 +282,18 @@
                 </article>
 
                 <!-- Card 6: Dark AI -->
-                <article class="wheel-card wc-dark" data-wheel-idx="6" data-label="Simple-Words Explanations — tells you what a link does without tech jargon" data-target="#tech-stack">
+                <article class="wheel-card wc-dark" data-wheel-idx="6" data-label="Simple-Words AI — explains what a link does without tech jargon" data-target="#testbench">
                   <div class="wc-head">
-                    <span class="wc-tag wc-tag-lime">PLAIN WORDS</span>
-                    <span class="mono" style="font-size:0.64rem;color:#94a3b8;">AI HELP</span>
+                    <span class="wc-tag wc-tag-lime">NVIDIA AI</span>
+                    <span class="mono" style="font-size:0.64rem;color:#94a3b8;">PLAIN</span>
                   </div>
                   <div>
                     <div class="wc-title" style="margin-top:4px;">Simple Explanations</div>
                     <p class="wc-desc" style="margin-top:6px;">Explains what a QR opens in clear everyday English.</p>
                   </div>
                   <div class="wc-foot" style="border-top-color:rgba(255,255,255,0.12);">
-                    <span>Works offline</span>
-                    <span>Details &rarr;</span>
+                    <span>Offline fallback</span>
+                    <span>Try AI &rarr;</span>
                   </div>
                 </article>
 
@@ -439,9 +431,7 @@
       </div>
     </section>
 
-    <!-- ======================================================================
-         CAPABILITY TICKER
-         ====================================================================== -->
+    <!-- Supported Browsers & Highlights Strip -->
     <div class="ticker-band" aria-label="Supported Browsers and Highlights">
       <div class="ticker-viewport">
         <div class="ticker-track">
@@ -451,9 +441,9 @@
           <div class="ticker-item"><span class="ticker-icon">A</span> Arc</div>
           <div class="ticker-item"><span class="ticker-icon">O</span> Opera</div>
           <div class="ticker-item"><span class="ticker-icon">V</span> Vivaldi</div>
-          <div class="ticker-item"><span class="ticker-icon">Q</span> Checks QR Codes Automatically</div>
+          <div class="ticker-item"><span class="ticker-icon">L</span> Looping Feedback ML Model</div>
+          <div class="ticker-item"><span class="ticker-icon">Q</span> Auto QR &amp; Link Checks</div>
           <div class="ticker-item"><span class="ticker-icon">S</span> Silent on Safe Pages</div>
-          <div class="ticker-item"><span class="ticker-icon">L</span> Learns From Feedback</div>
           <div class="ticker-item"><span class="ticker-icon">P</span> 100% Private on Your Device</div>
 
           <div class="ticker-item"><span class="ticker-icon">C</span> Google Chrome</div>
@@ -462,232 +452,60 @@
           <div class="ticker-item"><span class="ticker-icon">A</span> Arc</div>
           <div class="ticker-item"><span class="ticker-icon">O</span> Opera</div>
           <div class="ticker-item"><span class="ticker-icon">V</span> Vivaldi</div>
-          <div class="ticker-item"><span class="ticker-icon">Q</span> Checks QR Codes Automatically</div>
+          <div class="ticker-item"><span class="ticker-icon">L</span> Looping Feedback ML Model</div>
+          <div class="ticker-item"><span class="ticker-icon">Q</span> Auto QR &amp; Link Checks</div>
           <div class="ticker-item"><span class="ticker-icon">S</span> Silent on Safe Pages</div>
-          <div class="ticker-item"><span class="ticker-icon">L</span> Learns From Feedback</div>
           <div class="ticker-item"><span class="ticker-icon">P</span> 100% Private on Your Device</div>
         </div>
       </div>
     </div>
 
     <!-- ======================================================================
-         OVERVIEW BENTO (Simple At-a-Glance Summary)
+         2. HOW IT WORKS — Core Benefits + Interactive 4-Step Walkthrough
          ====================================================================== -->
-    <section id="overview" class="section">
-      <div class="container">
-        <div class="editorial-head reveal" data-px-y="0.1">
-          <div class="eyebrow">Why TabScan</div>
-          <h2 class="editorial-title">
-            A quiet helper that checks
-            <span class="inline-pill sky" data-px-rot="0.35" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-                <circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>
-              </svg>
-            </span>
-            every link
-            <span class="muted-line">
-              and warns you
-              <span class="inline-pill lime" data-px-rot="-0.35" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-                  <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
-                </svg>
-              </span>
-              only when needed
-            </span>
-          </h2>
-        </div>
-
-        <div class="bento-grid">
-          <div class="bento-card bento-sky reveal" data-px-y="0.14">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span class="mono" style="font-size:0.78rem;font-weight:700;letter-spacing:0.06em;">SMART CHECKS</span>
-              <span style="width:36px;height:36px;border-radius:11px;background:#fff;color:#0270ce;display:grid;place-items:center;font-weight:800;">25+</span>
-            </div>
-            <div class="bento-white-inner" style="margin-top:46px;">
-              <div class="bento-stat" data-count-to="25" data-count-suffix="+">25+</div>
-              <p style="margin-top:8px;font-size:0.86rem;color:#475569;">
-                Safety checks look for fake brand names, hidden redirects, and scam QR traps before you click.
-              </p>
-            </div>
-          </div>
-
-          <div class="bento-card bento-soft reveal" data-px-y="-0.1">
-            <div>
-              <div style="font-size:0.84rem;font-weight:600;color:var(--muted);">Privacy first</div>
-              <div class="bento-stat" style="margin-top:8px;" data-count-to="100" data-count-suffix="%">100%</div>
-              <div class="avatar-chips" aria-hidden="true">
-                <span class="avatar-chip" style="background:#0270ce;">QR</span>
-                <span class="avatar-chip" style="background:#059669;">LINK</span>
-                <span class="avatar-chip" style="background:#d97706;">AI</span>
-                <span class="avatar-chip" style="background:#0b1117;">PC</span>
-              </div>
-            </div>
-            <p style="font-size:0.88rem;color:var(--muted);">
-              &ldquo;Scanning and learning run right inside your browser—nothing you browse is uploaded or tracked.&rdquo;
-            </p>
-          </div>
-
-          <div class="bento-right-col reveal" data-px-y="0.18">
-            <div class="bento-card bento-lime">
-              <div>
-                <div style="font-size:0.82rem;font-weight:700;">Local Scan History</div>
-                <div class="bento-stat" style="margin-top:8px;" data-count-to="500" data-count-suffix=" MB">500 MB</div>
-              </div>
-              <p style="font-size:0.86rem;margin-top:14px;">
-                Saves your scan history on your own computer with 1-click <code>.ZIP</code> or <code>.JSON</code> backup.
-              </p>
-            </div>
-
-            <div class="bento-card bento-dark">
-              <span style="font-size:0.9rem;color:#cbd5e1;">Works on Chromium Browsers</span>
-              <span class="bento-stat" style="font-size:1.9rem;" data-count-to="6" data-count-suffix="+">6+</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================================================================
-         WHAT TABSCAN CAN DO, MAIN BENEFITS & HOW IT WORKS EXACTLY
-         ====================================================================== -->
-    <section id="capabilities" class="section section-soft">
+    <section id="how-it-works" class="section section-soft">
       <div class="container">
         <div class="reveal" data-px-y="0.06">
-          <div class="eyebrow">What TabScan Does</div>
-          <h2 class="section-title">What can TabScan do for you?<br />And how does it work?</h2>
+          <div class="eyebrow">How It Works</div>
+          <h2 class="section-title">How TabScan protects you.<br />And why it helps every day.</h2>
           <p class="section-sub">
-            QR codes and shortened links hide where they actually go. TabScan reads them before you open anything—giving you clear benefits without getting in your way.
+            QR codes and shortened links hide where they actually lead. TabScan checks them automatically before you open anything—and keeps learning with every scan.
           </p>
         </div>
 
-        <!-- Main Benefits Row -->
+        <!-- 4 Core Benefits -->
         <div class="benefits-row">
           <div class="benefit-pill-card is-accent reveal" data-px-y="0.1">
-            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--sky-deep);">BENEFIT 01</span>
+            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--sky-deep);">QUIET WHEN SAFE</span>
             <h3>Zero popup clutter</h3>
-            <p>Safe websites stay completely quiet. Warnings appear only when a link or QR looks risky.</p>
+            <p>Safe websites stay silent in your history. Alerts appear only when a link or QR looks risky.</p>
           </div>
 
           <div class="benefit-pill-card reveal" data-px-y="-0.08">
-            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--safe);">BENEFIT 02</span>
-            <h3>Stops scams before you click</h3>
-            <p>Spots fake bank pages, payment traps, and sketchy downloads before you type a password or pay.</p>
+            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--safe);">PRE-CLICK GUARD</span>
+            <h3>Stops scams early</h3>
+            <p>Spots fake logins, payment traps, open Wi-Fi QRs, and hidden scripts before you tap or pay.</p>
           </div>
 
           <div class="benefit-pill-card is-lime reveal" data-px-y="0.1">
-            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--obsidian);">BENEFIT 03</span>
-            <h3>Simple everyday English</h3>
-            <p>Tells you what a QR opens in 1&ndash;2 clear sentences—no confusing security codes or tech jargon.</p>
+            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--obsidian);">ADAPTIVE AI</span>
+            <h3>Looping Feedback ML Model</h3>
+            <p>Learns continuously from every scan and your feedback to catch repeat scams even on brand-new sites.</p>
           </div>
 
           <div class="benefit-pill-card reveal" data-px-y="-0.08">
-            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--muted);">BENEFIT 04</span>
-            <h3>Stays 100% private</h3>
-            <p>All QR reading, scam scoring, and 500 MB scan history stay right on your own computer.</p>
+            <span class="mono" style="font-size:0.68rem;font-weight:700;color:var(--muted);">LOCAL BY DEFAULT</span>
+            <h3>100% private on your PC</h3>
+            <p>QR decoding, ML scoring, camera scans, and your 500 MB history stay right inside your browser.</p>
           </div>
         </div>
 
-        <!-- What Else Can TabScan Do? -->
-        <div class="cap-section-subhead reveal">
-          <h3>Every feature inside the TabScan extension</h3>
-          <span class="mono" style="font-size:0.74rem;color:var(--muted);">8 BUILT-IN PROTECTIONS</span>
-        </div>
-
-        <div class="cap-grid">
-          <article class="cap-card reveal" data-px-y="0.08">
-            <div class="cap-card-top">
-              <span class="cap-num">01</span>
-              <span class="cap-tag">AUTO + HOVER</span>
-            </div>
-            <h4>Scans page QRs &amp; hovered links</h4>
-            <p>Reads QR codes inside images, canvases &amp; SVGs as you scroll, and quietly checks links the moment you hover before clicking.</p>
-          </article>
-
-          <article class="cap-card reveal" data-px-y="-0.08">
-            <div class="cap-card-top">
-              <span class="cap-num">02</span>
-              <span class="cap-tag">SHORT LINKS</span>
-            </div>
-            <h4>Unwraps hidden redirects</h4>
-            <p>Follows shortened URLs like <code>bit.ly</code> behind the scenes to inspect the true final landing site before you ever visit it.</p>
-          </article>
-
-          <article class="cap-card reveal" data-px-y="0.08">
-            <div class="cap-card-top">
-              <span class="cap-num">03</span>
-              <span class="cap-tag">MALWARE &amp; FILES</span>
-            </div>
-            <h4>Live malware &amp; download guard</h4>
-            <p>Checks URLs against live <code>URLhaus</code> threat lists, spots fake brand lookalikes (<code>paypa1</code>), and flags risky <code>.exe</code>/<code>.apk</code> downloads.</p>
-          </article>
-
-          <article class="cap-card reveal" data-px-y="-0.08">
-            <div class="cap-card-top">
-              <span class="cap-num">04</span>
-              <span class="cap-tag">PAYMENTS &amp; WI-FI</span>
-            </div>
-            <h4>Checks UPI, crypto &amp; Wi-Fi QRs</h4>
-            <p>Shows exact receiver name &amp; amount on payment QRs, spots fake cashback traps, and warns on unencrypted public Wi-Fi QRs.</p>
-          </article>
-
-          <article class="cap-card reveal" data-px-y="0.08">
-            <div class="cap-card-top">
-              <span class="cap-num">05</span>
-              <span class="cap-tag">HIDDEN TRICKS</span>
-            </div>
-            <h4>Blocks script, SMS &amp; contact QRs</h4>
-            <p>Stops QRs hiding browser code (<code>javascript:</code>), fake OTP text triggers, 2FA hijacks, and risky links inside contact cards.</p>
-          </article>
-
-          <article class="cap-card reveal" data-px-y="-0.08">
-            <div class="cap-card-top">
-              <span class="cap-num">06</span>
-              <span class="cap-tag">CAMERA QR</span>
-            </div>
-            <h4>Webcam &amp; photo QR scanner</h4>
-            <p>Open <strong>Camera QR</strong> from the popup to scan printed posters &amp; menus via webcam (front/rear flip) or upload dark-mode screenshots.</p>
-          </article>
-
-          <article class="cap-card reveal" data-px-y="0.08">
-            <div class="cap-card-top">
-              <span class="cap-num">07</span>
-              <span class="cap-tag">MEMORY + TRUST</span>
-            </div>
-            <h4>Scam memory &amp; Trusted Sites</h4>
-            <p>Remembers repeat scam patterns across new domains, learns from Flag Scam / Safe clicks, and lets you trust your favorite websites.</p>
-          </article>
-
-          <article class="cap-card reveal" data-px-y="-0.08">
-            <div class="cap-card-top">
-              <span class="cap-num">08</span>
-              <span class="cap-tag">AI + 500 MB VAULT</span>
-            </div>
-            <h4>AI Digest &amp; Host ZIP backup</h4>
-            <p>Summarizes your whole scan history in plain words, syncs to a folder on your PC (500 MB fallback), and auto-saves <code>.ZIP</code> on unsafe scams.</p>
-          </article>
-        </div>
-
-        <div class="cta-inline-strip reveal">
-          <div>
-            <strong style="font-size:1.12rem;display:block;">Want all 8 protections running silently on every tab?</strong>
-            <span style="font-size:0.86rem;opacity:0.92;">Free Chromium extension &bull; Installs in 30 seconds &bull; Chrome, Brave, Edge, Arc, Opera &amp; Vivaldi</span>
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <a href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip" class="btn-pill btn-lime sm" data-magnetic>
-              <span>Download .ZIP Now</span>
-            </a>
-            <a href="./downloads.html" class="btn-pill btn-sky-ghost sm">
-              <span>Install Guide &rarr;</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Interactive 4-Step "How Does It Work Exactly?" Walkthrough -->
+        <!-- Interactive 4-Step Walkthrough -->
         <div class="walkthrough-shell reveal" data-px-tilt="2.0">
           <div class="walkthrough-head">
             <div>
-              <span class="mono" style="font-size:0.72rem;color:#d8ff54;letter-spacing:0.1em;">HOW DOES IT WORK EXACTLY?</span>
-              <h3 style="font-size:1.7rem;margin-top:6px;">Follow one scan from start to finish</h3>
+              <span class="mono" style="font-size:0.72rem;color:#d8ff54;letter-spacing:0.1em;">FOLLOW ONE SCAN STEP BY STEP</span>
+              <h3 style="font-size:1.7rem;margin-top:6px;">Pick an everyday example to see what happens</h3>
             </div>
             <span id="walk-verdict-pill" class="verdict-pill dangerous">RESULT: UNSAFE</span>
           </div>
@@ -702,7 +520,7 @@
 
           <div class="walk-scenario-bar">
             <span id="walk-scenario-text" class="mono" style="font-size:0.76rem;color:#e2e8f0;">
-              Example: Link says "PayPal Security" but opens https://paypa1-account-verify.top/login
+              Example: Button says "PayPal Security" but links to https://paypa1-account-verify.top/login
             </span>
             <a href="#testbench" id="walk-try-link" class="btn-pill btn-lime sm">
               <span>Test This Example Live &rarr;</span>
@@ -715,21 +533,21 @@
     </section>
 
     <!-- ======================================================================
-         FEATURES SECTION — STICKY SCROLL SHOWCASE
+         3. FEATURES — Sticky Scroll-Driven Browser Simulator
          ====================================================================== -->
     <section id="features" class="section">
       <div class="container">
         <div class="reveal">
           <div class="eyebrow">Features</div>
-          <h2 class="section-title">Easy to use.<br />Quiet when safe. Clear on risk.</h2>
+          <h2 class="section-title">Everything TabScan handles.<br />In one clean workflow.</h2>
           <p class="section-sub">
-            Humans can&rsquo;t read a QR code with their eyes—so TabScan reads it for you and tells you in plain English if it&rsquo;s safe.
+            Scroll or click any step to watch how TabScan inspects pages, warns on threats, learns through its Looping Feedback ML Model, and scans physical QRs.
           </p>
         </div>
 
         <div class="sticky-features-layout">
           <div class="sticky-stage-col">
-            <div class="device-frame" data-px-tilt="3.2">
+            <div class="device-frame" data-px-tilt="3.0">
               <div class="device-topbar">
                 <span class="traffic-dots" aria-hidden="true"><span></span><span></span><span></span></span>
                 <div id="stage-url-bar" class="browser-url-bar">https://event-poster.example/checkin</div>
@@ -754,114 +572,81 @@
             </div>
           </div>
 
-          <div class="feature-chapters" data-px-y="-0.08">
+          <div class="feature-chapters" data-px-y="-0.06">
             <article class="feature-chapter is-active" data-feature-step="0">
               <div class="chapter-top">
-                <span class="chapter-num">01 / AUTO SCAN</span>
+                <span class="chapter-num">01 / AUTO PAGE SCAN</span>
                 <span class="chapter-pill">NO SCREENSHOTS NEEDED</span>
               </div>
-              <h3>Reads QR codes &amp; links on every page automatically</h3>
+              <h3>Reads webpage QR codes &amp; links automatically</h3>
               <p>
-                Just browse normally. TabScan automatically spots QR codes inside images, graphics, and links as you scroll—no copy-pasting needed.
+                Detects QR codes inside images, canvases, and SVG graphics while checking links on page load and hover—zero manual copying needed.
               </p>
             </article>
 
             <article class="feature-chapter" data-feature-step="1">
               <div class="chapter-top">
-                <span class="chapter-num">02 / CHECKS WHERE IT GOES</span>
-                <span class="chapter-pill">INSTANT SCORE</span>
+                <span class="chapter-num">02 / UNWRAP &amp; SCORE</span>
+                <span class="chapter-pill">25+ SAFETY CHECKS</span>
               </div>
-              <h3>Peeks behind short links &amp; spots fake sites</h3>
+              <h3>Unwraps short links &amp; spots fake websites</h3>
               <p>
-                Checks where shortened links like <code>bit.ly</code> actually lead, looks up known scam lists, and catches fake spelling like <code>paypa1</code>.
+                Follows shortened links like <code>bit.ly</code>, checks live malware feeds, catches fake spellings like <code>paypa1</code>, and inspects UPI/Wi-Fi/script QRs.
               </p>
             </article>
 
             <article class="feature-chapter" data-feature-step="2">
               <div class="chapter-top">
-                <span class="chapter-num">03 / CLEAR WARNINGS</span>
-                <span class="chapter-pill">SILENT WHEN SAFE</span>
+                <span class="chapter-num">03 / CLEAR ALERTS</span>
+                <span class="chapter-pill">SILENT ON SAFE</span>
               </div>
-              <h3>Stays quiet on safe sites. Alerts you on risk.</h3>
+              <h3>Stays silent on safe sites. Alerts only on risk.</h3>
               <p>
-                Safe websites never interrupt you. If something looks suspicious or unsafe, a small card pops up with an <code>X</code> button to close and an <strong>Open</strong> button if you still want to visit.
+                Safe scans log silently. Suspicious or Unsafe items show a compact <code>X</code>-closable card with plain-English reasons and a direct <strong>Open</strong> button.
               </p>
             </article>
 
             <article class="feature-chapter" data-feature-step="3">
               <div class="chapter-top">
-                <span class="chapter-num">04 / GETS SMARTER</span>
-                <span class="chapter-pill">REMEMBERS SCAMS</span>
+                <span class="chapter-num">04 / LOOPING FEEDBACK ML MODEL</span>
+                <span class="chapter-pill">ONLINE SGD + 600 PATTERNS</span>
               </div>
-              <h3>Catches repeat scams even on brand-new websites</h3>
+              <h3>Continuously learns &amp; catches repeat scams on new sites</h3>
               <p>
-                Every scan helps TabScan learn. If you mark a scam once, TabScan remembers the scam pattern and flags it immediately even if scammers switch to a new domain.
+                TabScan&rsquo;s <strong>Looping Feedback ML Model</strong> updates locally from every scan plus your <strong>It&rsquo;s a Scam / It&rsquo;s Safe</strong> clicks—blocking the same scam structure even on brand-new burner domains.
               </p>
             </article>
 
             <article class="feature-chapter" data-feature-step="4">
               <div class="chapter-top">
-                <span class="chapter-num">05 / CAMERA &amp; HISTORY</span>
-                <span class="chapter-pill">WEBCAM + BACKUP</span>
+                <span class="chapter-num">05 / CAMERA QR &amp; 500 MB VAULT</span>
+                <span class="chapter-pill">WEBCAM + ZIP EXPORT</span>
               </div>
-              <h3>Scan real-world QRs with your camera</h3>
+              <h3>Scan physical QRs via camera &amp; export your history</h3>
               <p>
-                Point your webcam at a poster, menu, or phone screen—or upload a screenshot—to check any physical QR code and save your history locally.
+                Point your webcam at printed posters or upload dark-mode QR screenshots, manage your Trusted Sites list, and back up your 500 MB local vault as <code>.ZIP</code> or <code>.JSON</code>.
               </p>
             </article>
-          </div>
-        </div>
-
-        <!-- Simple 3-Card Highlight Row -->
-        <div class="feature-cards-grid">
-          <div class="feature-mini-card reveal" data-px-y="0.12">
-            <div class="icon-box">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-                <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM19 19h2v2h-2zM14 20h3"/>
-              </svg>
-            </div>
-            <h4>Camera &amp; Photo QR Scanner</h4>
-            <p>Even works on inverted dark-mode QR codes and blurry screenshots uploaded from your computer.</p>
-          </div>
-
-          <div class="feature-mini-card reveal" data-px-y="-0.1">
-            <div class="icon-box lime">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/>
-              </svg>
-            </div>
-            <h4>Plain-English AI Helper</h4>
-            <p>Explains why a QR or link looks unsafe in one simple sentence—and optionally connects to NVIDIA AI with your own key.</p>
-          </div>
-
-          <div class="feature-mini-card reveal" data-px-y="0.14">
-            <div class="icon-box dark">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-                <path d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/>
-              </svg>
-            </div>
-            <h4>Easy History &amp; Trusted List</h4>
-            <p>Filter scans by Safe, Suspicious, or Unsafe in one click, add trusted websites, and open checked links directly.</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ======================================================================
-         TECH STACK SECTION — SIMPLE OUTSIDE, SMART INSIDE
+         4. TECH STACK — Engineering Architecture Dial & Supported Payloads
          ====================================================================== -->
     <section id="tech-stack" class="section section-soft">
       <div class="container">
         <div class="reveal">
-          <div class="eyebrow">How It Works &amp; Tech Stack</div>
-          <h2 class="section-title">Simple to use.<br />Smart tech underneath.</h2>
+          <div class="eyebrow">Tech Stack</div>
+          <h2 class="section-title">Under the hood.<br />Turn the dial to inspect each layer.</h2>
           <p class="section-sub">
-            Everything runs natively inside your browser without bloated servers. Turn the dial to see what powers TabScan.
+            Zero-bloat Manifest V3 JavaScript running locally inside Chromium—from dual QR decoders to the Looping Feedback ML Model and CRC32 ZIP builder.
           </p>
         </div>
 
         <div class="tech-dial-grid">
-          <div class="dial-panel reveal" id="tech-dial-panel" data-px-y="0.12">
+          <div class="dial-panel reveal" id="tech-dial-panel" data-px-y="0.1">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span class="mono" style="font-size:0.72rem;color:#94a3b8;">TECH STACK DIAL</span>
               <span class="mono" style="font-size:0.72rem;color:#d8ff54;">CLICK OR SCROLL</span>
@@ -870,16 +655,16 @@
             <div class="dial-shell" id="tech-dial-shell">
               <div class="dial-ring" id="tech-dial-ring"></div>
               <div class="dial-nodes" id="tech-dial-nodes">
-                <button type="button" class="dial-node is-active" data-tech-idx="0">ADDON</button>
+                <button type="button" class="dial-node is-active" data-tech-idx="0">MV3</button>
                 <button type="button" class="dial-node" data-tech-idx="1">QR</button>
                 <button type="button" class="dial-node" data-tech-idx="2">ML</button>
                 <button type="button" class="dial-node" data-tech-idx="3">LOOP</button>
-                <button type="button" class="dial-node" data-tech-idx="4">AI</button>
+                <button type="button" class="dial-node" data-tech-idx="4">INTEL</button>
                 <button type="button" class="dial-node" data-tech-idx="5">VAULT</button>
               </div>
               <div class="dial-center">
-                <span class="dial-center-tag" id="dial-center-tag">Step 01</span>
-                <div class="dial-center-title" id="dial-center-title">Browser Extension</div>
+                <span class="dial-center-tag" id="dial-center-tag">Layer 01</span>
+                <div class="dial-center-title" id="dial-center-title">Manifest V3 Core</div>
               </div>
             </div>
 
@@ -889,57 +674,46 @@
             </div>
           </div>
 
-          <div class="tech-detail-card reveal" id="tech-detail-card" data-px-y="-0.1">
+          <div class="tech-detail-card reveal" id="tech-detail-card" data-px-y="-0.08">
             <div class="tech-detail-head">
-              <span class="tech-layer-badge" id="tech-layer-badge">PART 01 &bull; BROWSER ADD-ON</span>
-              <span class="mono" style="font-size:0.74rem;color:var(--muted);" id="tech-layer-file">Manifest V3</span>
+              <span class="tech-layer-badge" id="tech-layer-badge">LAYER 01 &bull; EXTENSION RUNTIME</span>
+              <span class="mono" style="font-size:0.74rem;color:var(--muted);" id="tech-layer-file">manifest.json &middot; background.js</span>
             </div>
-            <h3 class="tech-detail-title" id="tech-detail-title">Fast Browser Extension</h3>
+            <h3 class="tech-detail-title" id="tech-detail-title">Chromium Manifest V3 Service Worker</h3>
             <p class="tech-detail-desc" id="tech-detail-desc">
-              Built on Chrome&rsquo;s modern Manifest V3 standard so it wakes up only when checking a link or QR code—keeping your browser light and fast.
+              Event-driven ES module service worker coordinating DOM observers, unshorteners, TabScan-ML-v3.0, the Looping Feedback ML Model, and IndexedDB storage.
             </p>
             <div class="tech-specs-grid" id="tech-specs-grid"></div>
             <div class="tech-stack-pills">
               <span class="stack-pill">Manifest V3</span>
               <span class="stack-pill">BarcodeDetector + jsQR</span>
               <span class="stack-pill">TabScan-ML-v3.0</span>
-              <span class="stack-pill">Looping Feedback</span>
-              <span class="stack-pill">URLhaus Check</span>
-              <span class="stack-pill">NVIDIA NIM AI</span>
-              <span class="stack-pill">500 MB Local Vault</span>
-              <span class="stack-pill">1-Click .ZIP Export</span>
+              <span class="stack-pill">Looping Feedback ML</span>
+              <span class="stack-pill">URLhaus + NVIDIA NIM</span>
+              <span class="stack-pill">IndexedDB 500 MB</span>
+              <span class="stack-pill">Pure-JS CRC32 ZIP</span>
             </div>
           </div>
         </div>
 
-        <!-- What TabScan Can Read -->
-        <div class="payload-strip reveal" data-px-y="0.08">
-          <div class="payload-chip-card">
-            <code>Websites &amp; Links</code>
-            <h5>Phishing &amp; Spoofs</h5>
-            <p>Spots fake bank sites, misleading links, and hidden redirects.</p>
-          </div>
-          <div class="payload-chip-card">
-            <code>UPI &amp; Crypto QRs</code>
-            <h5>Payment Traps</h5>
-            <p>Shows who you are paying and how much before you approve.</p>
-          </div>
-          <div class="payload-chip-card">
-            <code>Wi-Fi QRs</code>
-            <h5>Unsafe Hotspots</h5>
-            <p>Warns if a public Wi-Fi QR code has no password security.</p>
-          </div>
-          <div class="payload-chip-card">
-            <code>Texts, Contacts &amp; Code</code>
-            <h5>Hidden Tricks</h5>
-            <p>Blocks QRs that try to run code or trick you into texting OTPs.</p>
+        <!-- Compact 7-Payload Reference Bar -->
+        <div class="payload-bar reveal" data-px-y="0.06">
+          <span class="mono payload-bar-title">7 PAYLOAD FORMATS PARSED:</span>
+          <div class="payload-bar-chips">
+            <span class="stack-pill"><code>https://</code> Web &amp; Bare Domains</span>
+            <span class="stack-pill"><code>upi://</code> Payments &amp; Crypto</span>
+            <span class="stack-pill"><code>WIFI:</code> Network Configs</span>
+            <span class="stack-pill"><code>javascript:</code> Script Blocks</span>
+            <span class="stack-pill"><code>smsto:</code> &amp; <code>tel:</code> Triggers</span>
+            <span class="stack-pill"><code>vCard</code> &amp; <code>vEvent</code></span>
+            <span class="stack-pill"><code>otpauth://</code> &amp; App Links</span>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ======================================================================
-         INTEGRATED LIVE TESTBENCH
+         5. TRY IT LIVE — Integrated Testbench + Multi-Browser Download CTA
          ====================================================================== -->
     <section id="testbench" class="section">
       <div class="container">
@@ -947,18 +721,18 @@
           <div class="eyebrow">Interactive Testbench</div>
           <h2 class="section-title">Try TabScan right here.</h2>
           <p class="section-sub">
-            Pick an example below, paste any link or QR text, or scan with your camera to see what TabScan finds.
+            Test any link or QR, train the Looping Feedback ML Model live, scan with your camera, or get plain-English NVIDIA AI summaries.
           </p>
         </div>
 
-        <div class="testbench-shell reveal" data-px-tilt="2.2">
+        <div class="testbench-shell reveal" data-px-tilt="2.0">
           <div class="testbench-tabs">
             <div class="tab-group" role="tablist" aria-label="Testbench Modes">
               <button type="button" class="tab-btn is-active" data-tb-tab="analyzer" role="tab" aria-selected="true">Test Link or QR</button>
               <button type="button" class="tab-btn" data-tb-tab="camera" role="tab" aria-selected="false">Scan with Camera / Photo</button>
               <button type="button" class="tab-btn" data-tb-tab="vault" role="tab" aria-selected="false">Scan History &amp; Backup</button>
             </div>
-            <span id="tb-loop-chip" class="testbench-status-chip">Learned: 0 scans &bull; 0 patterns</span>
+            <span id="tb-loop-chip" class="testbench-status-chip">Looping ML: 0 scans &bull; 0 patterns</span>
           </div>
 
           <!-- PANE 1: LINK OR QR TESTER -->
@@ -999,7 +773,7 @@
                   <div style="min-width:0;">
                     <div class="tb-label" style="margin-bottom:4px;">Live QR Preview</div>
                     <p style="font-size:0.8rem;color:var(--muted);">
-                      Point your phone or the Camera tab at this QR to see what is hidden inside before opening.
+                      Point your phone or the Camera tab at this QR to inspect what is inside before opening.
                     </p>
                   </div>
                 </div>
@@ -1053,8 +827,8 @@
 
                 <div class="tb-actions">
                   <button id="tb-open-btn" type="button" class="tb-btn lime">Open Link</button>
-                  <button id="tb-scam-btn" type="button" class="tb-btn danger">It&rsquo;s a Scam</button>
-                  <button id="tb-safe-btn" type="button" class="tb-btn safe">It&rsquo;s Safe</button>
+                  <button id="tb-scam-btn" type="button" class="tb-btn danger">It&rsquo;s a Scam (Train Loop)</button>
+                  <button id="tb-safe-btn" type="button" class="tb-btn safe">It&rsquo;s Safe (Allowlist)</button>
                 </div>
                 <div id="tb-loop-feedback-msg" class="mono" style="margin-top:10px;font-size:0.72rem;color:var(--muted);"></div>
               </div>
@@ -1104,25 +878,11 @@
             </div>
           </div>
 
-          <!-- PANE 3: EXTENSION POPUP & 500 MB VAULT SIMULATOR -->
+          <!-- PANE 3: HISTORY & BACKUP -->
           <div class="testbench-pane" data-tb-pane="vault" hidden>
-            <div class="ai-digest-box">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-                <div>
-                  <strong style="font-size:0.9rem;">Extension Popup Preview &bull; Summarize All History</strong>
-                  <span class="mono" style="display:block;font-size:0.7rem;color:var(--muted);">Just like the toolbar popup: get a plain-English summary of every QR &amp; link you&rsquo;ve scanned.</span>
-                </div>
-                <div style="display:flex;gap:8px;align-items:center;">
-                  <button id="vault-summarize-btn" type="button" class="tb-btn primary">Summarize All Scans</button>
-                  <a href="./downloads.html" class="tb-btn lime">Install Real Extension</a>
-                </div>
-              </div>
-              <p id="vault-digest-body" style="font-size:0.84rem;color:var(--ink-2);margin-top:8px;"></p>
-            </div>
-
             <div class="vault-stats-row">
               <button type="button" class="stat-filter-tile is-active" data-verdict-filter="all">
-                <span>Logged</span>
+                <span>All Scans</span>
                 <strong id="vault-count-all">0</strong>
               </button>
               <button type="button" class="stat-filter-tile" data-verdict-filter="safe">
@@ -1139,57 +899,25 @@
               </button>
             </div>
 
-            <div class="popup-sim-grid">
-              <div>
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
-                  <input id="vault-search-input" type="search" class="tb-input" style="max-width:260px;" placeholder="Search scanned QR codes &amp; links..." />
-                  <div class="tab-group">
-                    <button type="button" class="tab-btn is-active" data-source-filter="all">All</button>
-                    <button type="button" class="tab-btn" data-source-filter="qr">QR</button>
-                    <button type="button" class="tab-btn" data-source-filter="link">Links</button>
-                  </div>
-                </div>
-                <div id="vault-history-list" class="history-list"></div>
-              </div>
-
-              <div class="tb-panel">
-                <span class="tb-label">Host Folder &amp; 500 MB Vault</span>
-                <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--muted);">
-                  <span>Extension Fallback Cap</span>
-                  <strong id="vault-used-label" style="color:var(--ink);">500 MB</strong>
-                </div>
-                <div class="quota-track"><div id="vault-quota-fill" class="quota-fill"></div></div>
-                <p style="font-size:0.78rem;color:var(--muted);margin-top:6px;">
-                  Syncs to a folder on your PC, auto-saves <code>.ZIP</code> snapshots on unsafe scams, and keeps a 500 MB fallback inside the browser.
-                </p>
-                <div class="tb-actions" style="margin-top:10px;">
-                  <button id="vault-export-zip-btn" type="button" class="tb-btn primary">Download .ZIP</button>
-                  <button id="vault-export-json-btn" type="button" class="tb-btn">Save .JSON</button>
-                  <button id="vault-clear-btn" type="button" class="tb-btn danger">Reset</button>
-                </div>
-
-                <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border-subtle);">
-                  <span class="tb-label">Trusted Sites (Zero-Alert Allowlist)</span>
-                  <p style="font-size:0.78rem;color:var(--muted);">Add domains you trust so TabScan keeps them completely silent.</p>
-                  <div class="allowlist-row">
-                    <input id="vault-trust-input" type="text" class="tb-input" placeholder="e.g. company-intranet.com" />
-                    <button id="vault-trust-add-btn" type="button" class="tb-btn primary">Trust</button>
-                  </div>
-                  <div id="vault-trust-chips" class="allowlist-chips"></div>
-                </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+              <input id="vault-search-input" type="search" class="tb-input" style="max-width:340px;" placeholder="Search scanned websites..." />
+              <div class="tb-actions" style="margin-top:0;">
+                <button id="vault-export-zip-btn" type="button" class="tb-btn primary">Download .ZIP</button>
+                <button id="vault-export-json-btn" type="button" class="tb-btn">Download .JSON</button>
+                <button id="vault-clear-btn" type="button" class="tb-btn danger">Reset Demo</button>
               </div>
             </div>
+
+            <div id="vault-history-list" class="history-list"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ======================================================================
-         DOWNLOADS BANNER
-         ====================================================================== -->
-    <section id="downloads-preview" class="section">
+    <!-- DOWNLOADS CTA BANNER -->
+    <section id="downloads-preview" class="section section-soft">
       <div class="container">
-        <div class="cta-sky-banner reveal" data-px-y="-0.14" data-px-tilt="2.6">
+        <div class="cta-sky-banner reveal" data-px-y="-0.14" data-px-tilt="2.4">
           <div class="eyebrow" style="color:#ffffff;justify-content:center;">
             <span>Free Download &bull; Version 1.4.0</span>
           </div>
@@ -1230,12 +958,11 @@
         <span class="brand-version">v1.4.0</span>
       </a>
       <div class="footer-links">
-        <a href="#overview">Why TabScan</a>
-        <a href="#capabilities">What It Does</a>
+        <a href="#how-it-works">How It Works</a>
         <a href="#features">Features</a>
         <a href="#tech-stack">Tech Stack</a>
         <a href="#testbench">Try It</a>
-        <a href="./downloads.html">Downloads</a>
+        <a href="./downloads.html">Download</a>
       </div>
       <span class="mono" style="font-size:0.74rem;color:var(--muted);">Private QR &amp; Link Scam Checker</span>
     </div>

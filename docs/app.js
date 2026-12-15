@@ -61,7 +61,6 @@
     activeFeatureIdx: 0,
     activeTechIdx: 0,
     vaultFilter: "all",
-    vaultSourceFilter: "all",
     vaultSearch: "",
     camStream: null,
     camTimer: null,
@@ -150,12 +149,11 @@
 
     const sections = [
       { id: "top", label: "Home" },
-      { id: "overview", label: "Why TabScan" },
-      { id: "capabilities", label: "What It Does" },
+      { id: "how-it-works", label: "How It Works" },
       { id: "features", label: "Features" },
       { id: "tech-stack", label: "Tech Stack" },
       { id: "testbench", label: "Try It" },
-      { id: "downloads-preview", label: "Downloads" },
+      { id: "downloads-preview", label: "Download" },
     ]
       .map((item) => ({ ...item, el: $(item.id) }))
       .filter((item) => item.el);
@@ -371,7 +369,7 @@
 
     // Cursor spotlight + magnetic buttons
     if (!REDUCED_MOTION) {
-      document.querySelectorAll(".bento-card, .wheel-card").forEach((card) => {
+      document.querySelectorAll(".benefit-pill-card, .wheel-card").forEach((card) => {
         card.addEventListener("pointermove", (e) => {
           const rect = card.getBoundingClientRect();
           card.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(1)}px`);
@@ -748,17 +746,17 @@
     },
     {
       url: "https://new-burner-domain-849.github.io/my-phishing-site/",
-      tag: "04 \u2022 SMART MEMORY",
+      tag: "04 \u2022 LOOPING FEEDBACK ML",
       verdictClass: "dangerous",
-      verdictText: "REPEAT SCAM",
-      footer: "4 / 5 \u2022 Remembers Scams Automatically",
+      verdictText: "PATTERN MATCHED",
+      footer: "4 / 5 \u2022 Looping Feedback ML Model",
       progress: "80%",
       html: `
         <div style="padding:16px;border-radius:16px;background:rgba(216,255,84,0.1);border:1px solid rgba(216,255,84,0.34);">
-          <div class="mono" style="font-size:0.72rem;color:#d8ff54;">SIMILAR TO A PAST SCAM</div>
+          <div class="mono" style="font-size:0.72rem;color:#d8ff54;">LOOPING FEEDBACK ML MATCH</div>
           <div style="font-weight:700;font-size:1.05rem;margin-top:6px;">Caught even on a brand-new URL</div>
           <p style="font-size:0.82rem;color:#cbd5e1;margin-top:6px;">
-            When scammers switch to a new domain, TabScan recognizes the same layout and blocks the trick right away.
+            Online weights (<span class="mono">tabscan_ml_model_v1</span>) and Jaccard signatures (<span class="mono">tabscan_patterns_v1</span>) recognize cloned scams automatically.
           </p>
         </div>
       `,
@@ -843,87 +841,87 @@
      ========================================================================== */
   const TECH_LAYERS = [
     {
-      tag: "Step 01",
-      shortTitle: "Browser Extension",
-      badge: "PART 01 \u2022 BROWSER ADD-ON",
-      file: "Manifest V3",
-      title: "Fast & Lightweight Browser Add-On",
-      desc: "Built on Chromium's modern Manifest V3 standard so it only runs when inspecting a link or QR code—never slowing down your browser.",
+      tag: "Layer 01",
+      shortTitle: "Manifest V3",
+      badge: "LAYER 01 \u2022 EXTENSION RUNTIME",
+      file: "manifest.json + content.js",
+      title: "Manifest V3 Service Worker Architecture",
+      desc: "Runs content.js DOM observers and an event-driven background service worker with isolated Shadow DOM alert cards across Chromium browsers.",
       specs: [
-        ["Runs On", "Chrome, Brave, Edge, Arc, Opera, Vivaldi"],
-        ["Memory Footprint", "Sleeps when idle"],
-        ["Page Alerts", "Compact, X-closable card"],
-        ["Setup Time", "Under 30 seconds"],
+        ["Runtime", "Chromium Manifest V3 (ES Modules)"],
+        ["Targets", "Chrome, Brave, Edge, Arc, Opera, Vivaldi"],
+        ["DOM Scanner", "MutationObserver + Viewport Intersection"],
+        ["Popup & Scanner", "popup.js + dedicated scanner.js"],
       ],
     },
     {
-      tag: "Step 02",
-      shortTitle: "QR Code Reader",
-      badge: "PART 02 \u2022 QR DECODER",
+      tag: "Layer 02",
+      shortTitle: "QR Engine",
+      badge: "LAYER 02 \u2022 DUAL QR DECODER",
       file: "BarcodeDetector + jsQR",
-      title: "Reads Any QR On Screen or Camera",
-      desc: "Extracts hidden links, Wi-Fi passwords, payment requests, and text from webpage images, webcam streams, or uploaded screenshots.",
+      title: "Native Hardware + Pure-JS Fallback Decoding",
+      desc: "Pairs Chromium's native BarcodeDetector API with pure-JS jsQR fallback, 16px white quiet-zone padding, and color inversion for light-on-dark QRs.",
       specs: [
-        ["Webpage QRs", "Images, Canvases & SVG Icons"],
-        ["Physical QRs", "Live Webcam + Image Upload"],
-        ["Dark Mode QRs", "Automatic Color Inversion"],
-        ["Formats Read", "Links, UPI, Wi-Fi, SMS, Contacts"],
+        ["Primary Engine", "Native BarcodeDetector API"],
+        ["Fallback Engine", "Local jsQR (zero external calls)"],
+        ["Preprocessing", "16px quiet-zone + auto color invert"],
+        ["Inputs", "<img>, <canvas>, SVG, Webcam & Uploads"],
       ],
     },
     {
-      tag: "Step 03",
-      shortTitle: "Smart Scorer",
-      badge: "PART 03 \u2022 TABSCAN ML v3.0",
-      file: "25+ Safety Checks",
-      title: "On-Device Scam Detector (0 to 100)",
-      desc: "Checks 25+ safety clues directly on your computer—spotting fake bank lookalikes, sketchy domains, and deceptive redirect links in milliseconds.",
+      tag: "Layer 03",
+      shortTitle: "ML v3.0",
+      badge: "LAYER 03 \u2022 FEATURE SCORING",
+      file: "TabScan-ML-v3.0 Engine",
+      title: "25+ Feature Logistic Risk & Spoof Scoring",
+      desc: "Extracts 25+ structural URL, Punycode/IDN, homograph, UPI/Wi-Fi payload, and high-risk TLD features on-device to output an immediate 0\u2013100 trust score.",
       specs: [
-        ["Safe (76\u2013100)", "Logged quietly, zero popups"],
-        ["Suspicious (45\u201375)", "Yellow caution alert"],
-        ["Unsafe (0\u201344)", "Red warning before you open"],
-        ["Privacy", "Runs 100% locally in browser"],
+        ["Score Output", "0\u201344 Unsafe \u2022 45\u201375 Suspicious \u2022 76\u2013100 Safe"],
+        ["Spoof Detection", "Levenshtein & homograph brand checks"],
+        ["Payloads", "URL, UPI://, WIFI:, TEL:, SMS:, GEO:, VCARD"],
+        ["Execution", "100% deterministic in-browser inference"],
       ],
     },
     {
-      tag: "Step 04",
-      shortTitle: "Scam Memory",
-      badge: "PART 04 \u2022 FEEDBACK LOOP",
-      file: "Remembers 600+ Patterns",
-      title: "Gets Smarter From Every Scan",
-      desc: "Remembers the shape and wording of scams you mark, so if scammers launch the same trick on a brand-new website, TabScan still catches it.",
+      tag: "Layer 04",
+      shortTitle: "Looping ML",
+      badge: "LAYER 04 \u2022 LOOPING FEEDBACK ML",
+      file: "tabscan_ml_model_v1 + patterns_v1",
+      title: "Looping Feedback ML Model & Pattern Memory",
+      desc: "Every scan and user label updates online logistic weights in tabscan_ml_model_v1 while caching up to 600 token Jaccard scam templates in tabscan_patterns_v1.",
       specs: [
-        ["Automatic Learning", "Updates safe & risky baselines"],
-        ["Your Feedback", "It's a Scam / It's Safe buttons"],
-        ["Pattern Memory", "Up to 600 local scam templates"],
-        ["Trusted List", "Allowlist your favorite sites"],
+        ["Online Weights", "Incremental SGD updates (tabscan_ml_model_v1)"],
+        ["Pattern Cache", "Up to 600 Jaccard templates (patterns_v1)"],
+        ["User Signal", "It's a Scam / It's Safe + allowlist_v1"],
+        ["Decay & Boost", "Re-scores new burner URLs dynamically"],
       ],
     },
     {
-      tag: "Step 05",
-      shortTitle: "AI & Live Checks",
-      badge: "PART 05 \u2022 OPTIONAL HELPERS",
-      file: "URLhaus + NVIDIA AI",
-      title: "Link Unshortener & Simple-Words AI",
-      desc: "Optionally peeks behind short links (like bit.ly), checks public malware lists, and uses NVIDIA AI (with your key) to explain threats in plain English.",
+      tag: "Layer 05",
+      shortTitle: "Live Intel",
+      badge: "LAYER 05 \u2022 OPTIONAL CLOUD INTEL",
+      file: "URLhaus + /api/explain (NVIDIA NIM)",
+      title: "Optional Redirect Tracing & NVIDIA AI Summaries",
+      desc: "Unwraps bit.ly/tinyurl redirect chains, queries public URLhaus malware feeds on toggle, and calls NVIDIA NIM via /api/explain to translate technical clues.",
       specs: [
-        ["Short Links", "Follows bit.ly redirects safely"],
-        ["Malware Check", "Optional URLhaus lookup"],
-        ["AI Summaries", "Optional NVIDIA NIM (BYO Key)"],
-        ["Offline Fallback", "Instant plain-English built in"],
+        ["Short Links", "Multi-hop Location/META redirect unwrapper"],
+        ["Threat Feed", "Optional URLhaus host/URL lookup"],
+        ["AI Endpoint", "POST /api/explain (NVIDIA NIM proxy)"],
+        ["Fail-Safe", "Offline rule-based plain-English synthesizer"],
       ],
     },
     {
-      tag: "Step 06",
-      shortTitle: "Local Vault",
-      badge: "PART 06 \u2022 YOUR STORAGE",
-      file: "500 MB + .ZIP Export",
-      title: "Private Scan History on Your PC",
-      desc: "Keeps up to 500 MB of your scan history inside your browser and lets you download everything as a neat ZIP or JSON backup anytime.",
+      tag: "Layer 06",
+      shortTitle: "Vault + ZIP",
+      badge: "LAYER 06 \u2022 LOCAL STORAGE & EXPORT",
+      file: "IndexedDB + CRC32 Archive",
+      title: "500 MB IndexedDB Vault & Stored ZIP Builder",
+      desc: "Persists scan records, ML state, and thumbnails up to 500 MB locally using IndexedDB + chrome.storage, with a built-in zero-dependency CRC32 .ZIP exporter.",
       specs: [
-        ["Storage Limit", "500 MB local browser vault"],
-        ["ZIP Export", "Includes CSV, JSON & history"],
-        ["Cloud Uploads", "None — stays on your computer"],
-        ["One-Click Open", "Launch checked links directly"],
+        ["Vault Capacity", "500 MB IndexedDB + local fallback"],
+        ["ZIP Exporter", "Built-in CRC32 + Stored ZIP binary writer"],
+        ["Bundle Contents", "history.json, history.csv & evidence"],
+        ["Zero Telemetry", "No analytics servers or tracking SDKs"],
       ],
     },
   ];
@@ -1084,7 +1082,7 @@
   function updateLoopStatusChip() {
     const chip = $("tb-loop-chip");
     if (!chip) return;
-    chip.textContent = `Learned: ${state.onlineModel.totalObserved || 0} scans \u2022 ${state.patterns.length} scam patterns`;
+    chip.textContent = `Looping ML: ${state.onlineModel.totalObserved || 0} scans \u2022 ${state.patterns.length} patterns`;
   }
 
   function recordAndAnalyze(input) {
@@ -1311,86 +1309,6 @@
     renderAnalysisOutput(analysis);
   }
 
-  function renderTrustChips() {
-    const wrap = $("vault-trust-chips");
-    if (!wrap) return;
-    if (!state.allowlistDomains.length) {
-      wrap.innerHTML = `<span style="font-size:0.74rem;color:var(--muted);">No custom trusted domains added yet.</span>`;
-      return;
-    }
-    wrap.innerHTML = state.allowlistDomains
-      .map(
-        (dom) =>
-          `<span class="allowlist-chip">${escapeHtml(dom)} <button type="button" data-remove-trust="${escapeHtml(dom)}" aria-label="Remove ${escapeHtml(dom)}">&times;</button></span>`,
-      )
-      .join("");
-    wrap.querySelectorAll("[data-remove-trust]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.removeTrust;
-        state.allowlistDomains = state.allowlistDomains.filter((d) => d !== target);
-        saveDemoState();
-        renderTrustChips();
-        runTestbenchAnalysis();
-      });
-    });
-  }
-
-  async function summarizeAllScans() {
-    const bodyEl = $("vault-digest-body");
-    const btn = $("vault-summarize-btn");
-    if (!bodyEl) return;
-
-    const all = state.history;
-    const safeCount = all.filter((i) => i.verdict === "safe").length;
-    const cautionCount = all.filter((i) => i.verdict === "caution").length;
-    const dangerCount = all.filter((i) => i.verdict === "dangerous").length;
-    const qrCount = all.filter((i) => i.source === "qr").length;
-    const linkCount = all.length - qrCount;
-
-    const fallback =
-      all.length === 0
-        ? "No QR codes or links scanned yet."
-        : `Scanned ${all.length} items (${qrCount} QR codes, ${linkCount} links): ${safeCount} safe, ${cautionCount} suspicious, and ${dangerCount} unsafe.${
-            dangerCount > 0 ? " Avoid opening unsafe items until you verify them." : " Everything looks clean!"
-          }`;
-
-    bodyEl.textContent = fallback;
-    if (all.length === 0) return;
-
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "Summarizing...";
-    }
-
-    try {
-      const selectedModel = $("tb-nvidia-model")?.value || LINKED_NVIDIA_MODELS[0].id;
-      const customKey = ($("tb-nvidia-key")?.value || "").trim();
-      const lines = all.slice(0, 12).map((item, idx) => `${idx + 1}. [${verdictLabel(item.verdict)} ${item.score}/100] ${item.displayTarget || item.rawContent}`);
-      const res = await fetch("/api/explain", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: selectedModel,
-          apiKey: customKey || undefined,
-          prompt: `Summarize these ${all.length} scanned items (${safeCount} safe, ${cautionCount} suspicious, ${dangerCount} unsafe) in 2 simple everyday sentences:\n${lines.join("\n")}`,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.ok && data.summary) {
-          bodyEl.textContent = data.summary;
-        }
-      }
-    } catch {
-      // Keep local fallback digest.
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = "Summarize All Scans";
-      }
-    }
-  }
-
   function renderVaultReplica() {
     const listEl = $("vault-history-list");
     if (!listEl) return;
@@ -1405,30 +1323,19 @@
     $("vault-count-caution").textContent = String(cautionList.length);
     $("vault-count-dangerous").textContent = String(dangerList.length);
 
-    const bytesUsed = new Blob([JSON.stringify({ history: all, patterns: state.patterns, onlineModel: state.onlineModel })]).size;
-    const kbLabel = `${Math.max(1, Math.round(bytesUsed / 1024))} KB / 500 MB`;
-    if ($("vault-used-label")) $("vault-used-label").textContent = kbLabel;
-    if ($("vault-quota-fill")) $("vault-quota-fill").style.width = `${Math.max(3, Math.min(100, (bytesUsed / (500 * 1024 * 1024)) * 100 * 400)).toFixed(1)}%`;
-
     document.querySelectorAll("[data-verdict-filter]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.verdictFilter === state.vaultFilter);
-    });
-    document.querySelectorAll("[data-source-filter]").forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.sourceFilter === state.vaultSourceFilter);
     });
 
     const q = state.vaultSearch.trim().toLowerCase();
     const filtered = all.filter((item) => {
       if (state.vaultFilter !== "all" && item.verdict !== state.vaultFilter) return false;
-      if (state.vaultSourceFilter !== "all" && item.source !== state.vaultSourceFilter) return false;
       if (q) {
         const hay = `${item.rawContent} ${item.displayTarget} ${item.headline}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-
-    renderTrustChips();
 
     if (!filtered.length) {
       listEl.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:0.86rem;">No scanned records match this filter.</div>`;
@@ -1580,35 +1487,6 @@
         state.vaultFilter = btn.dataset.verdictFilter || "all";
         renderVaultReplica();
       });
-    });
-
-    document.querySelectorAll("[data-source-filter]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.vaultSourceFilter = btn.dataset.sourceFilter || "all";
-        renderVaultReplica();
-      });
-    });
-
-    $("vault-summarize-btn")?.addEventListener("click", () => {
-      summarizeAllScans();
-    });
-
-    const addTrustDomain = () => {
-      const inp = $("vault-trust-input");
-      if (!inp) return;
-      let host = inp.value.trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/?#]/)[0].replace(/^www\./, "");
-      if (!host) return;
-      if (!state.allowlistDomains.includes(host)) {
-        state.allowlistDomains.push(host);
-        saveDemoState();
-      }
-      inp.value = "";
-      renderTrustChips();
-      runTestbenchAnalysis();
-    };
-    $("vault-trust-add-btn")?.addEventListener("click", addTrustDomain);
-    $("vault-trust-input")?.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") addTrustDomain();
     });
 
     $("vault-search-input")?.addEventListener("input", (e) => {
@@ -1932,7 +1810,7 @@
         ["STEP 01 \u2022 SPOTS IT", "Watches link & text", "Reads the button text ('PayPal') and the real web address behind it as you browse.", "Anchor mismatch flagged"],
         ["STEP 02 \u2022 UNWRAPS IT", "Follows any redirects", "Checks if the link bounces through a shortener or sketchy redirect before opening.", "Direct .top host checked"],
         ["STEP 03 \u2022 SCORES CLUES", "Checks 25+ scam signals", "Spots 'paypa1' (number 1 instead of l), a high-risk .top ending, and login bait words.", "99% scam probability"],
-        ["STEP 04 \u2022 PROTECTS YOU", "Shows red alert & learns", "Pops up a compact warning card with simple words—and remembers this scam pattern.", "Saved to scam memory"],
+        ["STEP 04 \u2022 LOOPING ML", "Warns & updates Looping ML", "Shows a compact warning card with simple words—then feeds this scam into the Looping Feedback ML Model.", "Looping ML updated"],
       ],
     },
     upi: {
@@ -1980,7 +1858,7 @@
         ["STEP 01 \u2022 SPOTS IT", "Watches quietly", "Checks the visible link or QR code automatically in the background.", "URL parsed cleanly"],
         ["STEP 02 \u2022 VERIFIES TRUST", "Confirms HTTPS & domain", "Verifies clean HTTPS, authentic domain, and zero deceptive tricks.", "Verified domain match"],
         ["STEP 03 \u2022 STAYS SILENT", "Zero distracting popups", "Because the score is Safe (76\u2013100), TabScan shows nothing on your webpage.", "0 screen interruptions"],
-        ["STEP 04 \u2022 LOGS & LEARNS", "Saved quietly in popup", "Records the safe visit in your 500 MB local history and strengthens safe learning baselines.", "Baseline updated"],
+        ["STEP 04 \u2022 LOOPING ML", "Logs & updates Looping ML", "Records the safe visit in your 500 MB local vault and refines the Looping Feedback ML Model baselines.", "Safe baseline updated"],
       ],
     },
   };
