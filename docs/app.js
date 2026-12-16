@@ -209,34 +209,34 @@
       }
 
       if (!REDUCED_MOTION) {
-        // 1. Continuous top-to-bottom sky & lime atmospheric backdrop (0.0 -> 1.0)
+        // 1. Continuous top-to-bottom sky & lime atmospheric backdrop using Safari-safe composited transforms
         if (cpOrb1) {
-          cpOrb1.style.translate = `${(Math.sin(globalProgress * Math.PI * 2) * 84).toFixed(1)}px ${(globalProgress * -vh * 0.42).toFixed(1)}px`;
-          cpOrb1.style.scale = (1 + Math.sin(globalProgress * Math.PI) * 0.16).toFixed(3);
+          const sx = Math.sin(globalProgress * Math.PI * 2) * 84;
+          const sy = globalProgress * -vh * 0.42;
+          const sc = 1 + Math.sin(globalProgress * Math.PI) * 0.16;
+          cpOrb1.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
         }
         if (cpOrb2) {
-          cpOrb2.style.translate = `${(-Math.cos(globalProgress * Math.PI * 1.5) * 76).toFixed(1)}px ${(globalProgress * -vh * 0.56).toFixed(1)}px`;
+          cpOrb2.style.transform = `translate3d(${(-Math.cos(globalProgress * Math.PI * 1.5) * 76).toFixed(1)}px, ${(globalProgress * -vh * 0.56).toFixed(1)}px, 0)`;
         }
         if (cpOrb3) {
-          cpOrb3.style.translate = `${(globalProgress * 115).toFixed(1)}px ${((1 - globalProgress) * 90 - 45).toFixed(1)}px`;
+          cpOrb3.style.transform = `translate3d(${(globalProgress * 115).toFixed(1)}px, ${((1 - globalProgress) * 90 - 45).toFixed(1)}px, 0)`;
         }
         if (cpOrb4) {
-          cpOrb4.style.translate = `${(-globalProgress * 100).toFixed(1)}px ${(Math.sin(globalProgress * Math.PI * 3) * 52).toFixed(1)}px`;
+          cpOrb4.style.transform = `translate3d(${(-globalProgress * 100).toFixed(1)}px, ${(Math.sin(globalProgress * Math.PI * 3) * 52).toFixed(1)}px, 0)`;
         }
         if (cpRing1) {
-          cpRing1.style.translate = `${(Math.sin(globalProgress * Math.PI * 2) * 34).toFixed(1)}px ${(globalProgress * -vh * 0.24).toFixed(1)}px`;
-          cpRing1.style.rotate = `${(globalProgress * 220).toFixed(1)}deg`;
+          cpRing1.style.transform = `translate3d(${(Math.sin(globalProgress * Math.PI * 2) * 34).toFixed(1)}px, ${(globalProgress * -vh * 0.24).toFixed(1)}px, 0) rotate(${(globalProgress * 220).toFixed(1)}deg)`;
         }
         if (cpRing2) {
-          cpRing2.style.translate = `${(-Math.sin(globalProgress * Math.PI * 2) * 30).toFixed(1)}px ${(globalProgress * -vh * 0.18).toFixed(1)}px`;
-          cpRing2.style.rotate = `${(-globalProgress * 180).toFixed(1)}deg`;
+          cpRing2.style.transform = `translate3d(${(-Math.sin(globalProgress * Math.PI * 2) * 30).toFixed(1)}px, ${(globalProgress * -vh * 0.18).toFixed(1)}px, 0) rotate(${(-globalProgress * 180).toFixed(1)}deg)`;
         }
 
         // 2. Hero clouds
         for (const el of cloudParallaxEls) {
           const factor = Number.parseFloat(el.dataset.parallaxY || "0");
           const offset = Math.min(vh, smoothScrollY) * factor * -0.4;
-          el.style.translate = `0px ${offset.toFixed(1)}px`;
+          el.style.transform = `translate3d(0px, ${offset.toFixed(1)}px, 0)`;
         }
 
         // 3. Velocity-reactive ticker tilt
@@ -259,28 +259,25 @@
           const clamped = Math.max(-vh * 1.15, Math.min(vh * 1.15, centerDist));
           const norm = clamped / vh;
 
+          const parts = [];
           if (py !== 0) {
-            const pyGain = narrowScreen ? -0.14 : -0.26;
+            const pyGain = narrowScreen ? -0.22 : -0.26;
             const ty = clamped * py * pyGain;
-            el.style.translate = `0px ${ty.toFixed(1)}px`;
+            parts.push(`translate3d(0px, ${ty.toFixed(1)}px, 0)`);
           }
-
           if (ps !== 0) {
             const sc = Math.max(0.92, Math.min(1.06, 1 - Math.abs(norm) * ps * 1.25));
-            el.style.scale = sc.toFixed(3);
+            parts.push(`scale(${sc.toFixed(3)})`);
           }
-
           if (pr !== 0) {
             const deg = (norm * pr * 160 + globalProgress * pr * 280).toFixed(1);
-            el.style.rotate = `${deg}deg`;
+            parts.push(`rotate(${deg}deg)`);
           }
-
           if (pt !== 0 && !narrowScreen) {
             const rx = (-norm * pt).toFixed(2);
-            el.style.transform = `perspective(1200px) rotateX(${rx}deg)`;
-          } else if (pt !== 0) {
-            el.style.transform = "";
+            parts.unshift(`perspective(1200px) rotateX(${rx}deg)`);
           }
+          el.style.transform = parts.join(" ");
         }
       }
 
@@ -300,8 +297,18 @@
     window.addEventListener("resize", scheduleScrollFrame, { passive: true });
     renderScrollFrame();
 
-    // Reveal observer + animated counters
+    // Reveal observer + mobile tall-section fallback + animated counters
     const revealEls = Array.from(document.querySelectorAll(".reveal"));
+    const revealVisibleNow = () => {
+      const vhNow = window.innerHeight || 800;
+      for (const el of revealEls) {
+        if (el.classList.contains("is-in")) continue;
+        const r = el.getBoundingClientRect();
+        if (r.top <= vhNow * 1.04) {
+          el.classList.add("is-in");
+        }
+      }
+    };
     if ("IntersectionObserver" in window) {
       const revObs = new IntersectionObserver(
         (entries) => {
@@ -312,12 +319,14 @@
             }
           }
         },
-        { threshold: 0.12 },
+        { threshold: 0.01, rootMargin: "0px 0px -12px 0px" },
       );
       revealEls.forEach((el) => revObs.observe(el));
     } else {
       revealEls.forEach((el) => el.classList.add("is-in"));
     }
+    window.addEventListener("scroll", revealVisibleNow, { passive: true });
+    revealVisibleNow();
 
     const countEls = Array.from(document.querySelectorAll("[data-count-to]"));
     const animateCount = (el) => {
@@ -359,11 +368,13 @@
       countEls.forEach((el) => cntObs.observe(el));
     }
 
-    // Mobile drawer
+    // Mobile drawer (hero trigger + sticky scrolled header trigger)
     const drawer = $("mobile-drawer");
-    $("mobile-menu-open")?.addEventListener("click", () => {
+    const openDrawer = () => {
       if (drawer) drawer.hidden = false;
-    });
+    };
+    $("mobile-menu-open")?.addEventListener("click", openDrawer);
+    $("sticky-menu-open")?.addEventListener("click", openDrawer);
     $("mobile-menu-close")?.addEventListener("click", () => {
       if (drawer) drawer.hidden = true;
     });
@@ -552,12 +563,15 @@
     stage.addEventListener("pointerup", endDrag);
     stage.addEventListener("pointercancel", endDrag);
 
-    stage.addEventListener("mouseenter", () => {
-      isHovered = true;
-    });
-    stage.addEventListener("mouseleave", () => {
-      isHovered = false;
-    });
+    const supportsHover = window.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches;
+    if (supportsHover) {
+      stage.addEventListener("mouseenter", () => {
+        isHovered = true;
+      });
+      stage.addEventListener("mouseleave", () => {
+        isHovered = false;
+      });
+    }
 
     // Horizontal trackpad / shift-wheel scrub on stage
     stage.addEventListener(
@@ -634,10 +648,10 @@
       const scrollSpread = Math.min(1.1, (window.scrollY || 0) / 700);
       const isPhone = stageWidth < 580;
       const radiusX = isPhone
-        ? Math.max(116, Math.min(210, stageWidth * (0.43 + scrollSpread * 0.02)))
+        ? Math.max(154, Math.min(220, stageWidth * (0.48 + scrollSpread * 0.02)))
         : Math.min(485, Math.max(255, stageWidth * (0.39 + scrollSpread * 0.025)));
       const radiusZ = isPhone
-        ? Math.max(96, stageWidth * 0.32)
+        ? Math.max(145, stageWidth * 0.36)
         : Math.min(250, Math.max(145, stageWidth * 0.2));
       const arcDip = isPhone ? 12 : stageWidth < 680 ? 18 : 28;
 
@@ -657,10 +671,11 @@
         const x = sinA * radiusX;
         const z = (cosA - 1) * radiusZ;
         const y = (1 - cosA) * arcDip;
-        const rotY = (-theta * 180) / Math.PI * 0.56;
-        const rotZ = sinA * -3.5;
-        const scale = 0.64 + 0.40 * ((cosA + 1) * 0.5);
-        const opacity = cosA > -0.05 ? Math.min(1, Math.max(0, (cosA + 0.05) * 1.48)) : 0;
+        const rotY = (-theta * 180) / Math.PI * (isPhone ? 0.42 : 0.56);
+        const rotZ = sinA * (isPhone ? -2.2 : -3.5);
+        const scale = (isPhone ? 0.72 : 0.64) + (isPhone ? 0.32 : 0.40) * ((cosA + 1) * 0.5);
+        const edgeCut = isPhone ? 0.56 : -0.05;
+        const opacity = cosA > edgeCut ? Math.min(1, Math.max(0, (cosA - edgeCut) * (isPhone ? 2.8 : 1.48))) : 0;
         const zIndex = Math.round((cosA + 1) * 100);
 
         const card = cards[i];
@@ -813,12 +828,17 @@
     ).join("");
     const sceneEls = Array.from(stageBody.querySelectorAll(".stage-scene"));
 
+    const mobilePills = Array.from(document.querySelectorAll(".fm-pill[data-feature-mobile-step]"));
+    const deviceFrame = trackEl?.querySelector(".device-frame");
+    let mobileAutoPaused = false;
+
     function setFeatureScene(idx) {
       const scene = FEATURE_SCENES[idx] || FEATURE_SCENES[0];
       if (state.activeFeatureIdx === idx) return;
       state.activeFeatureIdx = idx;
 
       chapters.forEach((ch, i) => ch.classList.toggle("is-active", i === idx));
+      mobilePills.forEach((p, i) => p.classList.toggle("is-active", i === idx));
       sceneEls.forEach((el, i) => {
         el.classList.toggle("is-active", i === idx);
         el.classList.toggle("is-above", i < idx);
@@ -832,6 +852,43 @@
       chip.textContent = scene.verdictText;
       $("stage-footer-label").textContent = scene.footer;
       $("stage-progress-fill").style.width = scene.progress;
+    }
+
+    mobilePills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        mobileAutoPaused = true;
+        const idx = Number.parseInt(pill.dataset.featureMobileStep || "0", 10);
+        setFeatureScene(idx);
+      });
+    });
+
+    if (deviceFrame) {
+      let swipeX = null;
+      deviceFrame.addEventListener("pointerdown", (e) => {
+        swipeX = e.clientX;
+      });
+      deviceFrame.addEventListener("pointerup", (e) => {
+        if (swipeX === null || window.innerWidth > 1024) return;
+        const dx = e.clientX - swipeX;
+        swipeX = null;
+        if (Math.abs(dx) > 36) {
+          mobileAutoPaused = true;
+          const next = (state.activeFeatureIdx + (dx < 0 ? 1 : -1) + FEATURE_SCENES.length) % FEATURE_SCENES.length;
+          setFeatureScene(next);
+        }
+      });
+    }
+
+    if (!REDUCED_MOTION) {
+      window.setInterval(() => {
+        if (mobileAutoPaused || window.innerWidth > 1024 || !trackEl) return;
+        const rect = trackEl.getBoundingClientRect();
+        const vhNow = window.innerHeight || 800;
+        if (rect.top < vhNow * 0.8 && rect.bottom > vhNow * 0.2) {
+          const next = (Math.max(0, state.activeFeatureIdx) + 1) % FEATURE_SCENES.length;
+          setFeatureScene(next);
+        }
+      }, 3600);
     }
 
     const SCROLL_ACTIVE_SPAN = 0.85; // First 85% scrolls cards 1->5; final 15% holds card 5 before unpinning
@@ -850,12 +907,6 @@
     const updatePinnedFeatures = () => {
       if (!trackEl || !stickyEl || !viewportEl || !chaptersTrackEl || window.innerWidth <= 1024) {
         if (chaptersTrackEl) chaptersTrackEl.style.transform = "";
-        const probeY = (window.innerHeight || 780) * 0.48;
-        let mobileActive = 0;
-        chapters.forEach((ch, idx) => {
-          if (ch.getBoundingClientRect().top <= probeY) mobileActive = idx;
-        });
-        setFeatureScene(mobileActive);
         return;
       }
 
@@ -1061,6 +1112,21 @@
 
     $("dial-prev-btn")?.addEventListener("click", () => selectTechLayer(currentIdx - 1, -1));
     $("dial-next-btn")?.addEventListener("click", () => selectTechLayer(currentIdx + 1, 1));
+
+    let dialTouchX = null;
+    shell.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".dial-node")) return;
+      dialTouchX = e.clientX;
+    });
+    shell.addEventListener("pointerup", (e) => {
+      if (dialTouchX === null) return;
+      const dx = e.clientX - dialTouchX;
+      dialTouchX = null;
+      if (Math.abs(dx) >= 28) {
+        const dir = dx < 0 ? 1 : -1;
+        selectTechLayer(currentIdx + dir, dir);
+      }
+    });
 
     shell.addEventListener(
       "wheel",

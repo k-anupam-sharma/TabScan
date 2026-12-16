@@ -51,9 +51,16 @@
         <a href="#testbench">Try It</a>
         <a href="./downloads.html">Download</a>
       </nav>
-      <a class="btn-pill btn-lime sm" data-magnetic href="./downloads.html">
-        <span>Get TabScan</span>
-      </a>
+      <div class="sticky-nav-actions" style="display:flex;align-items:center;gap:8px;">
+        <a class="btn-pill btn-lime sm" data-magnetic href="./downloads.html">
+          <span>Get TabScan</span>
+        </a>
+        <button id="sticky-menu-open" type="button" class="mobile-menu-btn sticky-menu-btn" aria-label="Open menu">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -70,7 +77,8 @@
         <a href="#features">Features</a>
         <a href="#tech-stack">Tech Stack</a>
         <a href="#testbench">Try It</a>
-        <a href="./downloads.html">Download</a>
+        <a href="./downloads.html">Download Extension</a>
+        <a href="./downloads.html#mobile-dns">iPhone &amp; Android DNS</a>
       </nav>
       <a href="./downloads/tabscan-extension-v1.4.0.zip" download="tabscan-extension-v1.4.0.zip" class="btn-pill btn-lime" style="width:100%;margin-top:16px;">
         <span>Download Extension .ZIP</span>
@@ -127,7 +135,7 @@
           <div class="hero-copy" data-px-y="0.16" data-px-scale="0.04">
             <div class="hero-kicker">
               <span class="hero-kicker-dot" aria-hidden="true"></span>
-              <span>FREE BROWSER EXTENSION &bull; LOOPING FEEDBACK ML &bull; PRIVATE</span>
+              <span>VERSION 1.4.0 &bull; LOOPING ML &bull; PRIVATE</span>
             </div>
 
             <h1 class="hero-title">
@@ -576,6 +584,16 @@
                   </div>
                 </div>
               </div>
+
+              <div class="features-mobile-bar" id="features-mobile-bar" aria-label="Feature Steps">
+                <div class="features-mobile-pills">
+                  <button type="button" class="fm-pill is-active" data-feature-mobile-step="0">01 Scan</button>
+                  <button type="button" class="fm-pill" data-feature-mobile-step="1">02 Score</button>
+                  <button type="button" class="fm-pill" data-feature-mobile-step="2">03 Alerts</button>
+                  <button type="button" class="fm-pill" data-feature-mobile-step="3">04 Loop ML</button>
+                  <button type="button" class="fm-pill" data-feature-mobile-step="4">05 Camera</button>
+                </div>
+              </div>
             </div>
 
             <div class="feature-chapters-viewport" id="feature-chapters-viewport">
@@ -658,7 +676,8 @@
           <div class="dial-panel reveal" id="tech-dial-panel">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span class="mono" style="font-size:0.72rem;color:#94a3b8;">TECH STACK DIAL</span>
-              <span class="mono" style="font-size:0.72rem;color:#d8ff54;">CLICK OR SCROLL</span>
+              <span class="mono hide-sm" style="font-size:0.72rem;color:#d8ff54;">CLICK OR SCROLL</span>
+              <span class="mono show-sm" style="font-size:0.72rem;color:#d8ff54;">TAP OR SWIPE</span>
             </div>
 
             <div class="dial-shell" id="tech-dial-shell">
@@ -737,9 +756,9 @@
         <div class="testbench-shell reveal" data-px-tilt="2.0">
           <div class="testbench-tabs">
             <div class="tab-group" role="tablist" aria-label="Testbench Modes">
-              <button type="button" class="tab-btn is-active" data-tb-tab="analyzer" role="tab" aria-selected="true">Test Link or QR</button>
-              <button type="button" class="tab-btn" data-tb-tab="camera" role="tab" aria-selected="false">Scan with Camera / Photo</button>
-              <button type="button" class="tab-btn" data-tb-tab="vault" role="tab" aria-selected="false">Scan History &amp; Backup</button>
+              <button type="button" class="tab-btn is-active" data-tb-tab="analyzer" role="tab" aria-selected="true"><span class="hide-sm">Test Link or QR</span><span class="show-sm">Link / QR</span></button>
+              <button type="button" class="tab-btn" data-tb-tab="camera" role="tab" aria-selected="false"><span class="hide-sm">Scan with Camera / Photo</span><span class="show-sm">Camera QR</span></button>
+              <button type="button" class="tab-btn" data-tb-tab="vault" role="tab" aria-selected="false"><span class="hide-sm">Scan History &amp; Backup</span><span class="show-sm">Vault Log</span></button>
             </div>
             <span id="tb-loop-chip" class="testbench-status-chip">Looping ML: 0 scans &bull; 0 patterns</span>
           </div>
@@ -830,7 +849,7 @@
                     <button id="tb-explain-btn" type="button" class="tb-btn" style="padding:4px 11px;font-size:0.7rem;">Explain Simply</button>
                   </div>
                   <p id="tb-ai-summary" style="font-size:0.84rem;color:var(--ink-2);margin-top:6px;"></p>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+                  <div class="ai-controls-grid">
                     <select id="tb-nvidia-model" class="tb-select" aria-label="Linked NVIDIA AI Model"></select>
                     <input id="tb-nvidia-key" type="password" class="tb-input" placeholder="Linked server key active (or paste custom)" aria-label="Optional Custom NVIDIA API Key" />
                   </div>
