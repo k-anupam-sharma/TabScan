@@ -2952,3 +2952,130 @@ canvas {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   MOBILE DNS & PROTECTION SECTION
+   ========================================================================== */
+.dns-hero-card {
+  margin-top: 28px;
+  border-radius: 26px;
+  background: radial-gradient(circle at 86% 12%, rgba(216, 255, 84, 0.14), transparent 46%),
+    linear-gradient(155deg, #0b1117 0%, #101b29 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 26px;
+  color: #ffffff;
+  box-shadow: 0 22px 48px -20px rgba(11, 17, 23, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dns-endpoint-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dns-mode-group {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.dns-hero-card .dns-mode-group .tab-btn {
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.dns-hero-card .dns-mode-group .tab-btn.is-active {
+  background: #d8ff54;
+  color: #0b1117;
+  box-shadow: 0 6px 14px -6px rgba(216, 255, 84, 0.55);
+}
+
+.dns-url-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(167, 224, 255, 0.24);
+}
+
+.dns-url-bar code {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #d8ff54;
+  word-break: break-all;
+}
+
+.dns-tester-box {
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.dns-preset-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.dns-preset-btn:hover {
+  background: rgba(216, 255, 84, 0.16);
+  color: #d8ff54;
+}
+
+.dns-test-result {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #080d13;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.78rem;
+  line-height: 1.48;
+  color: #cbd5e1;
+  word-break: break-word;
+}
+
+.dns-test-result.is-blocked {
+  border-color: rgba(225, 29, 72, 0.55);
+  color: #fda4af;
+}
+
+.dns-test-result.is-safe {
+  border-color: rgba(16, 185, 129, 0.5);
+  color: #6ee7b7;
+}
+
+.mobile-guides-grid {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.mobile-step-list {
+  margin: 14px 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+@media (max-width: 780px) {
+  .dns-hero-card {
+    padding: 18px 16px;
+    border-radius: 20px;
+  }
+
+  .mobile-guides-grid {
+    grid-template-columns: 1fr;
+  }
+}

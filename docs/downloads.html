@@ -8,7 +8,10 @@
     name="description"
     content="Download the TabScan v1.4.0 Manifest V3 browser extension ZIP for Google Chrome, Brave, Microsoft Edge, Arc, Opera, Vivaldi, and Chromium browsers."
   />
+  <meta name="theme-color" content="#0c88f0" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./favicon.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body data-page="downloads">
@@ -141,6 +144,9 @@
                     <path d="M8 3v8M4.5 8.5L8 12l3.5-3.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 </span>
+              </a>
+              <a href="#mobile-dns" class="btn-pill btn-sky-ghost" data-magnetic>
+                <span>iPhone &amp; Android Always-On DNS</span>
               </a>
               <a href="./index.html#testbench" class="btn-pill btn-sky-ghost" data-magnetic>
                 <span>Open Live Testbench</span>
@@ -444,6 +450,146 @@
                 <span>Verify Install on Live Testbench &rarr;</span>
               </a>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ALWAYS-ON MOBILE DNS (iPHONE + ANDROID) & ON-PHONE SCANNER
+         ====================================================================== -->
+    <section id="mobile-dns" class="section section-soft">
+      <div class="container">
+        <div class="reveal">
+          <div class="eyebrow">iPhone &amp; Android Protection</div>
+          <h2 class="section-title">Always-On TabScan Safe DNS.<br />Plus Mobile Camera QR &amp; UPI Scanner.</h2>
+          <p class="section-sub">
+            Route your phone&rsquo;s domain lookups through TabScan&rsquo;s always-on Encrypted DNS-over-HTTPS (DoH) resolver to block phishing, homograph, lookalike, and URLhaus malware domains—and pin TabScan to your Home Screen for Camera QR &amp; Google Pay / Paytm verification.
+          </p>
+        </div>
+
+        <div class="dns-hero-card reveal">
+          <div class="dns-endpoint-top">
+            <div>
+              <span class="stage-step-tag">ALWAYS-ON DNS-OVER-HTTPS (RFC 8484)</span>
+              <h3 style="font-size:1.45rem;margin-top:10px;color:#ffffff;">Your Dedicated TabScan DNS Link</h3>
+              <p style="font-size:0.86rem;color:#94a3b8;margin-top:4px;">
+                Hosted 24/7 on Vercel Serverless alongside URLhaus + TabScan domain ML filters. Zero browsing history stored on server.
+              </p>
+            </div>
+            <div class="tab-group dns-mode-group" role="group" aria-label="DNS Filtering Mode">
+              <button type="button" class="tab-btn is-active" data-dns-mode="standard">Standard Mode</button>
+              <button type="button" class="tab-btn" data-dns-mode="strict">Strict Mode</button>
+            </div>
+          </div>
+
+          <div class="dns-url-bar">
+            <code id="dns-endpoint-url">https://tabscan-psi.vercel.app/dns-query</code>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="dns-copy-btn" type="button" class="btn-pill btn-lime sm">
+                <span>Copy DNS Link</span>
+              </button>
+              <a id="dns-ios-profile-btn" href="https://tabscan-psi.vercel.app/tabscan-dns.mobileconfig" class="btn-pill btn-sky-ghost sm" style="background:#0c88f0;color:#ffffff;border-color:#0c88f0;">
+                <span>Install iPhone Profile (.mobileconfig)</span>
+              </a>
+            </div>
+          </div>
+          <div id="dns-mode-caption" class="mono" style="font-size:0.74rem;color:#a7e0ff;">
+            Standard: Blocks confirmed phishing, brand-lookalike (e.g. paypa1-verify.top), IDN homograph &amp; URLhaus malware domains.
+          </div>
+
+          <!-- Live DNS Checker -->
+          <div class="dns-tester-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+              <span class="mono" style="font-size:0.72rem;color:#d8ff54;letter-spacing:0.06em;">TEST LIVE DNS FILTERING NOW</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="preset-btn dns-preset-btn" data-dns-sample="paypa1-account-verify.top">paypa1-account-verify.top</button>
+                <button type="button" class="preset-btn dns-preset-btn" data-dns-sample="paytm-kyc-refund.xyz">paytm-kyc-refund.xyz</button>
+                <button type="button" class="preset-btn dns-preset-btn" data-dns-sample="google.com">google.com</button>
+              </div>
+            </div>
+            <form id="dns-test-form" style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input id="dns-test-input" type="text" class="tb-input" value="paypa1-account-verify.top" placeholder="Enter any domain (e.g. paypa1-verify.top)" style="flex:1;min-width:210px;background:#0f1722;color:#ffffff;border-color:rgba(255,255,255,0.18);" />
+              <button id="dns-test-btn" type="submit" class="btn-pill btn-lime sm">
+                <span>Resolve via TabScan DNS</span>
+              </button>
+            </form>
+            <div id="dns-test-result" class="dns-test-result mono" style="margin-top:10px;">
+              Click &ldquo;Resolve via TabScan DNS&rdquo; to inspect a real DoH JSON lookup.
+            </div>
+          </div>
+        </div>
+
+        <div class="mobile-guides-grid">
+          <article class="browser-card reveal">
+            <div>
+              <div class="browser-card-head">
+                <div class="browser-brand">
+                  <span class="browser-logo" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                      <path d="M16.5 12.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.7-1.3-.1-2.5.8-3.1.8s-1.6-.7-2.7-.7c-1.4 0-2.7.8-3.4 2.1-1.5 2.5-.4 6.2 1 8.2.7 1 1.5 2.1 2.6 2 1 0 1.4-.7 2.7-.7s1.6.7 2.7.7c1.1 0 1.8-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4-.1 0-2.2-.8-2.2-3.1Z" stroke="#0B1117" stroke-width="1.8"/>
+                      <path d="M14.3 5.8c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.5-1.2Z" fill="#0B1117"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 style="font-size:1.12rem;">iPhone &amp; iPad (System-Wide)</h3>
+                    <span class="mono" style="font-size:0.7rem;color:var(--safe);">Always-On across all iOS apps</span>
+                  </div>
+                </div>
+                <span class="verdict-pill safe">1-Tap DoH Profile</span>
+              </div>
+              <ol class="mobile-step-list">
+                <li>Open this page in <strong>Safari</strong> on iPhone/iPad and tap <strong>Install iPhone Profile (.mobileconfig)</strong> above.</li>
+                <li>When iOS says <em>Profile Downloaded</em>, open <strong>Settings &rarr; Profile Downloaded</strong> (or <strong>General &rarr; VPN &amp; Device Management</strong>).</li>
+                <li>Tap <strong>Install</strong> &rarr; confirm your passcode. TabScan Safe DNS now runs automatically across Safari, WhatsApp links, Mail &amp; apps.</li>
+              </ol>
+            </div>
+            <a id="dns-ios-card-btn" href="https://tabscan-psi.vercel.app/tabscan-dns.mobileconfig" class="btn-pill btn-dark sm" style="width:100%;margin-top:14px;">
+              <span>Download iPhone DNS Profile</span>
+            </a>
+          </article>
+
+          <article class="browser-card reveal">
+            <div>
+              <div class="browser-card-head">
+                <div class="browser-brand">
+                  <span class="browser-logo" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                      <path d="M6 10h12v7a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3v-7Z" stroke="#059669" stroke-width="2"/>
+                      <path d="M7.5 10a4.5 4.5 0 0 1 9 0M9 5.5 7.5 3.8M15 5.5l1.5-1.7" stroke="#059669" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 style="font-size:1.12rem;">Android Phones</h3>
+                    <span class="mono" style="font-size:0.7rem;color:var(--sky-deep);">Chrome / Edge / Brave + System DoH</span>
+                  </div>
+                </div>
+                <span class="verdict-pill safe">Copy &amp; Paste URL</span>
+              </div>
+              <ol class="mobile-step-list">
+                <li><strong>Chrome / Edge / Brave (No extra app):</strong> Open <em>Settings &rarr; Privacy &amp; security &rarr; Use secure DNS &rarr; Choose another provider &rarr; Custom</em> and paste <code>https://tabscan-psi.vercel.app/dns-query</code>.</li>
+                <li><strong>All Android Apps (System-Wide DoH):</strong> Open <strong>Intra</strong> or <strong>RethinkDNS</strong>, choose custom DoH URL, and paste the link above.</li>
+                <li><strong>Full Extension on Android:</strong> In <strong>Kiwi</strong> or <strong>Mises Browser</strong>, load <code>tabscan-extension-v1.4.0.zip</code> to get desktop-identical HUD alerts!</li>
+              </ol>
+              <p style="font-size:0.76rem;color:var(--muted);margin-top:8px;">
+                Note: Android&rsquo;s built-in <em>Settings &rarr; Private DNS</em> box only accepts port-853 DoT hostnames, whereas HTTPS DoH links (<code>https://...</code>) paste directly into Android Chrome/Edge Secure DNS or Intra/RethinkDNS.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <div class="payload-bar reveal" style="margin-top:22px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+            <div style="max-width:680px;">
+              <span class="mono" style="font-size:0.72rem;color:var(--sky-deep);font-weight:700;letter-spacing:0.06em;">HONEST CAPABILITY SCOPE ON PHONES</span>
+              <h4 style="font-size:1.05rem;margin-top:4px;">What Always-On DNS Covers vs. Camera QR &amp; Google Pay / Paytm</h4>
+              <p style="font-size:0.86rem;color:var(--muted);margin-top:6px;">
+                DNS resolves <strong>domain names only</strong> (blocking malicious, homograph, brand-spoofed, and URLhaus domains system-wide before any connection opens). Because DNS packets never contain URL paths, page buttons, camera QR pixels, or offline <code>upi://</code> strings, open <a href="./index.html#testbench" style="color:var(--sky-deep);font-weight:700;text-decoration:underline;">TabScan Mobile Testbench</a> and tap <strong>Add to Home Screen</strong> on iPhone or Android whenever you want to scan a camera QR or check a GPay / Paytm recipient!
+              </p>
+            </div>
+            <a href="./index.html#testbench" class="btn-pill btn-dark sm">
+              <span>Open Mobile QR &amp; UPI Scanner &rarr;</span>
+            </a>
           </div>
         </div>
       </div>

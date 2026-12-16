@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "docs",
   "cleanUrls": true,
+  "rewrites": [
+    { "source": "/dns-query", "destination": "/api/dns-query" },
+    { "source": "/dns-query/:mode", "destination": "/api/dns-query?mode=:mode" },
+    { "source": "/tabscan-dns.mobileconfig", "destination": "/api/dns-profile" }
+  ],
   "functions": {
     "api/*.js": {
       "maxDuration": 30
@@ -9,11 +14,17 @@
   },
   "headers": [
     {
-      "source": "/api/(.*)",
+      "source": "/(api|dns-query)(.*)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Access-Control-Allow-Methods", "value": "GET,POST,OPTIONS" },
-        { "key": "Access-Control-Allow-Headers", "value": "Content-Type" }
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Accept" }
+      ]
+    },
+    {
+      "source": "/tabscan-dns.mobileconfig",
+      "headers": [
+        { "key": "Content-Type", "value": "application/x-apple-aspen-config; charset=utf-8" }
       ]
     }
   ]

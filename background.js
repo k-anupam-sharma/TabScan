@@ -615,7 +615,7 @@ async function patchScanSummaryInVault(scanId, summaryPatch) {
   });
 }
 
-async function enrichScanWithNvidiaAsync(analysis, settings) {
+async function enrichScanWithNvidiaAsync(analysis, settings, tabId) {
   try {
     const ai = await summarizeScan(analysis, {
       apiKey: settings.nvidiaApiKey,
@@ -631,6 +631,9 @@ async function enrichScanWithNvidiaAsync(analysis, settings) {
     };
     const updatedItem = (await patchScanSummaryInVault(analysis.id, patch)) || { ...analysis, ...patch };
     chrome.runtime.sendMessage({ type: "SCAN_ENRICHED", payload: updatedItem }).catch(() => {});
+    if (typeof tabId === "number") {
+      chrome.tabs.sendMessage(tabId, { type: "SCAN_ENRICHED", payload: updatedItem }).catch(() => {});
+    }
   } catch {
     // non-fatal background enrichment error
   }
@@ -983,7 +986,7 @@ async function handleMessage(msg, sender) {
         (Boolean(settings.nvidiaApiKey?.trim()) || Boolean(settings.backendUrl?.trim())) &&
         (source === "qr" || analysis.verdict !== "safe" || analysis.repeatScamMatch?.matched)
       ) {
-        void enrichScanWithNvidiaAsync(analysis, settings);
+        void enrichScanWithNvidiaAsync(analysis, settings, sender?.tab?.id);
       }
 
       if (settings.autoHostBackupOnRisk && analysis.verdict === "dangerous") {

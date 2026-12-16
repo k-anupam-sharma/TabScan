@@ -1,0 +1,17 @@
+{
+  "name": "TabScan — Safe QR, UPI & Link Checker",
+  "short_name": "TabScan",
+  "description": "Scan QR codes, Google Pay / Paytm payment QRs, and suspicious links with TabScan-ML-v3.0 on iPhone and Android.",
+  "start_url": "/#testbench",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0c88f0",
+  "icons": [
+    {
+      "src": "./favicon.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

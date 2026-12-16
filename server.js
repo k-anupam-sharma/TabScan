@@ -2,6 +2,8 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { explainPrompt, getHealthPayload, parseJsonBody, sendJson, setCorsHeaders } = require("./lib/nvidia-explain");
+const dnsQueryHandler = require("./api/dns-query");
+const dnsProfileHandler = require("./api/dns-profile");
 
 function loadDotEnv() {
   const envPath = path.join(__dirname, ".env");
@@ -38,6 +40,8 @@ const MIME_TYPES = {
   ".ico": "image/x-icon",
   ".zip": "application/zip",
   ".txt": "text/plain; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".mobileconfig": "application/x-apple-aspen-config; charset=utf-8",
 };
 
 async function handleExplain(req, res) {
@@ -96,6 +100,16 @@ const server = http.createServer((req, res) => {
     setCorsHeaders(res);
     res.writeHead(204);
     res.end();
+    return;
+  }
+
+  if (pathOnly === "/dns-query" || pathOnly.startsWith("/dns-query/") || pathOnly === "/api/dns-query") {
+    dnsQueryHandler(req, res);
+    return;
+  }
+
+  if (pathOnly === "/tabscan-dns.mobileconfig" || pathOnly === "/api/dns-profile") {
+    dnsProfileHandler(req, res);
     return;
   }
 

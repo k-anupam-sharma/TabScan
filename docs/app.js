@@ -2008,6 +2008,111 @@
     renderWalk("bank");
   }
 
+  function initMobileDnsPanel() {
+    const endpointEl = $("dns-endpoint-url");
+    if (!endpointEl) return;
+
+    const isLocalHost = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    const originForCopy = isLocalHost ? "https://tabscan-psi.vercel.app" : window.location.origin;
+    const originForLiveTest = window.location.origin;
+    let mode = "standard";
+
+    const modeBtns = Array.from(document.querySelectorAll("[data-dns-mode]"));
+    const captionEl = $("dns-mode-caption");
+    const iosBtns = [$("dns-ios-profile-btn"), $("dns-ios-card-btn")].filter(Boolean);
+    const copyBtn = $("dns-copy-btn");
+
+    const syncDnsModeUi = () => {
+      const path = mode === "strict" ? "/dns-query/strict" : "/dns-query";
+      const fullUrl = `${originForCopy}${path}`;
+      endpointEl.textContent = fullUrl;
+      if (copyBtn) copyBtn.dataset.copyUrl = fullUrl;
+      const profileHref = isLocalHost
+        ? `/tabscan-dns.mobileconfig${mode === "strict" ? "?mode=strict" : ""}`
+        : `${originForCopy}/tabscan-dns.mobileconfig${mode === "strict" ? "?mode=strict" : ""}`;
+      iosBtns.forEach((a) => {
+        a.setAttribute("href", profileHref);
+      });
+      if (captionEl) {
+        captionEl.textContent =
+          mode === "strict"
+            ? "Strict Mode: Blocks Dangerous phishing/malware domains PLUS elevated suspicious high-abuse TLD domains."
+            : "Standard Mode: Blocks confirmed phishing, brand-lookalike (e.g. paypa1-verify.top), IDN homograph & URLhaus malware domains.";
+      }
+      modeBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.dnsMode === mode));
+    };
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        mode = btn.dataset.dnsMode === "strict" ? "strict" : "standard";
+        syncDnsModeUi();
+      });
+    });
+
+    copyBtn?.addEventListener("click", async () => {
+      const text = endpointEl.textContent || `${originForCopy}/dns-query`;
+      const span = copyBtn.querySelector("span");
+      const prev = span ? span.textContent : "Copy DNS Link";
+      try {
+        await navigator.clipboard.writeText(text);
+        if (span) span.textContent = "Copied DNS Link!";
+      } catch {
+        if (span) span.textContent = text;
+      }
+      window.setTimeout(() => {
+        if (span) span.textContent = prev;
+      }, 1700);
+    });
+
+    const testForm = $("dns-test-form");
+    const testInput = $("dns-test-input");
+    const testResult = $("dns-test-result");
+    const runDnsLookup = async (rawDomain) => {
+      const clean = String(rawDomain || "")
+        .trim()
+        .replace(/^https?:\/\//i, "")
+        .split(/[/?#]/)[0]
+        .toLowerCase();
+      if (!clean || !testResult) return;
+      testResult.className = "dns-test-result mono";
+      testResult.textContent = `Querying ${originForLiveTest}/dns-query?name=${clean}&mode=${mode} ...`;
+      try {
+        const res = await fetch(
+          `${originForLiveTest}/dns-query?name=${encodeURIComponent(clean)}&type=A&mode=${encodeURIComponent(mode)}`,
+          { headers: { Accept: "application/dns-json" } }
+        );
+        const data = await res.json();
+        const ts = data.TabScan || {};
+        const firstAns = data.Answer?.[0]?.data || "No A record";
+        const reasonSummary = (ts.reasons || []).map((r) => r.title).join(" \u2022 ") || "Clean domain check";
+        if (ts.blocked) {
+          testResult.className = "dns-test-result mono is-blocked";
+          testResult.innerHTML = `<strong>BLOCKED (DNS Sinkhole &rarr; ${escapeHtml(firstAns)})</strong><br/>Verdict: ${escapeHtml(String(ts.verdict || "dangerous").toUpperCase())} \u2022 Score ${escapeHtml(String(ts.score ?? 0))}/100 \u2022 ${escapeHtml(reasonSummary)}`;
+        } else {
+          testResult.className = "dns-test-result mono is-safe";
+          testResult.innerHTML = `<strong>ALLOWED &rarr; ${escapeHtml(firstAns)}</strong><br/>Verdict: ${escapeHtml(String(ts.verdict || "safe").toUpperCase())} \u2022 Score ${escapeHtml(String(ts.score ?? 100))}/100 \u2022 ${escapeHtml(reasonSummary)}`;
+        }
+      } catch (err) {
+        testResult.className = "dns-test-result mono is-blocked";
+        testResult.textContent = `DNS lookup failed: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    };
+
+    testForm?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void runDnsLookup(testInput?.value || "");
+    });
+
+    document.querySelectorAll(".dns-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (testInput) testInput.value = btn.dataset.dnsSample || "";
+        void runDnsLookup(btn.dataset.dnsSample || "");
+      });
+    });
+
+    syncDnsModeUi();
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initGlobalChrome();
     initHeroCircularWheel();
@@ -2016,5 +2121,6 @@
     initTechDial();
     initTestbench();
     initDownloadsPage();
+    initMobileDnsPanel();
   });
 })();

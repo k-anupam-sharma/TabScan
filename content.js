@@ -3493,16 +3493,15 @@ class FloatingHud {
         .ts-summary-box {
           font-family: var(--ts-sans);
           border-radius: 12px;
-          padding: 7px 9px;
+          padding: 8px 10px;
           background: #eef4fb;
           border: 1px solid rgba(12, 136, 240, 0.24);
           color: #24303f;
           font-size: 11px;
-          line-height: 1.4;
-          display: -webkit-box;
-          -webkit-line-clamp: 3;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
+          line-height: 1.44;
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
         }
         .ts-summary-box strong {
           font-family: var(--ts-mono);
@@ -3511,7 +3510,11 @@ class FloatingHud {
           text-transform: uppercase;
           letter-spacing: 0.05em;
           color: #005ec2;
-          margin-bottom: 1px;
+        }
+        .ts-summary-box span {
+          display: block;
+          overflow-wrap: anywhere;
+          word-break: break-word;
         }
         .ts-reasons {
           display: flex;
@@ -3535,10 +3538,10 @@ class FloatingHud {
           font-size: 11.5px;
         }
         .ts-reason span {
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
+          display: block;
+          line-height: 1.38;
+          overflow-wrap: anywhere;
+          word-break: break-word;
         }
         .ts-feedback-row {
           font-family: var(--ts-sans);
@@ -4307,6 +4310,17 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     }
     sendResponse({ ok: true });
     return true;
+  }
+  if (msg.type === "SCAN_ENRICHED" && msg.payload?.id) {
+    let changed = false;
+    for (const entry of hud.entries) {
+      if (entry.analysis?.id === msg.payload.id) {
+        entry.analysis = { ...entry.analysis, ...msg.payload };
+        changed = true;
+      }
+    }
+    if (changed) hud.render();
+    return false;
   }
   return false;
 });
